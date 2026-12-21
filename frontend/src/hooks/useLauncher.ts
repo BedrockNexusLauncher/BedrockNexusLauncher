@@ -898,6 +898,11 @@ export const useLauncher = (args: any) => {
       const roots = await GetContentRoots(name);
       const safe = roots || {
         base: "",
+        packageType: "",
+        comMojangRoot: "",
+        worlds: "",
+        skinPacks: "",
+        screenshots: "",
         usersRoot: "",
         resourcePacks: "",
         behaviorPacks: "",

@@ -113,6 +113,11 @@ export default function SkinPacksPage() {
     React.useState<string>("");
   const [roots, setRoots] = React.useState<types.ContentRoots>({
     base: "",
+    packageType: "",
+    comMojangRoot: "",
+    worlds: "",
+    skinPacks: "",
+    screenshots: "",
     usersRoot: "",
     resourcePacks: "",
     behaviorPacks: "",
@@ -210,6 +215,11 @@ export default function SkinPacksPage() {
         if (!hasBackend || !name) {
           setRoots({
             base: "",
+            packageType: "",
+            comMojangRoot: "",
+            worlds: "",
+            skinPacks: "",
+            screenshots: "",
             usersRoot: "",
             resourcePacks: "",
             behaviorPacks: "",
@@ -224,6 +234,11 @@ export default function SkinPacksPage() {
           const r = await GetContentRoots(name);
           const safe = r || {
             base: "",
+            packageType: "",
+            comMojangRoot: "",
+            worlds: "",
+            skinPacks: "",
+            screenshots: "",
             usersRoot: "",
             resourcePacks: "",
             behaviorPacks: "",

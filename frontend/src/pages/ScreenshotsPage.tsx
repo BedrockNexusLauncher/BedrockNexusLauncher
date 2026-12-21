@@ -69,6 +69,11 @@ export default function ScreenshotsPage() {
     React.useState<string>("");
   const [roots, setRoots] = React.useState<types.ContentRoots>({
     base: "",
+    packageType: "",
+    comMojangRoot: "",
+    worlds: "",
+    skinPacks: "",
+    screenshots: "",
     usersRoot: "",
     resourcePacks: "",
     behaviorPacks: "",
@@ -126,6 +131,11 @@ export default function ScreenshotsPage() {
       const r = await GetContentRoots(name);
       const safe = r || {
         base: "",
+        packageType: "",
+        comMojangRoot: "",
+        worlds: "",
+        skinPacks: "",
+        screenshots: "",
         usersRoot: "",
         resourcePacks: "",
         behaviorPacks: "",

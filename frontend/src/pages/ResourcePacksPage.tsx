@@ -104,6 +104,11 @@ export default function ResourcePacksPage() {
     React.useState<string>("");
   const [roots, setRoots] = React.useState<types.ContentRoots>({
     base: "",
+    packageType: "",
+    comMojangRoot: "",
+    worlds: "",
+    skinPacks: "",
+    screenshots: "",
     usersRoot: "",
     resourcePacks: "",
     behaviorPacks: "",
@@ -225,6 +230,11 @@ export default function ResourcePacksPage() {
         if (!hasBackend || !name) {
           setRoots({
             base: "",
+            packageType: "",
+            comMojangRoot: "",
+            worlds: "",
+            skinPacks: "",
+            screenshots: "",
             usersRoot: "",
             resourcePacks: "",
             behaviorPacks: "",
@@ -240,6 +250,11 @@ export default function ResourcePacksPage() {
           ]);
           const safe = r || {
             base: "",
+            packageType: "",
+            comMojangRoot: "",
+            worlds: "",
+            skinPacks: "",
+            screenshots: "",
             usersRoot: "",
             resourcePacks: "",
             behaviorPacks: "",

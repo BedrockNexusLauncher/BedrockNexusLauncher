@@ -37,6 +37,11 @@ export const useContentPage = (t: TFunc) => {
     React.useState<string>("");
   const [roots, setRoots] = React.useState<types.ContentRoots>({
     base: "",
+    packageType: "",
+    comMojangRoot: "",
+    worlds: "",
+    skinPacks: "",
+    screenshots: "",
     usersRoot: "",
     resourcePacks: "",
     behaviorPacks: "",
@@ -116,6 +121,11 @@ export const useContentPage = (t: TFunc) => {
       if (!hasBackend || !name) {
         setRoots({
           base: "",
+          packageType: "",
+          comMojangRoot: "",
+          worlds: "",
+          skinPacks: "",
+          screenshots: "",
           usersRoot: "",
           resourcePacks: "",
           behaviorPacks: "",
@@ -133,6 +143,11 @@ export const useContentPage = (t: TFunc) => {
         const r = await GetContentRoots(name);
         const safe = r || {
           base: "",
+          packageType: "",
+          comMojangRoot: "",
+          worlds: "",
+          skinPacks: "",
+          screenshots: "",
           usersRoot: "",
           resourcePacks: "",
           behaviorPacks: "",
