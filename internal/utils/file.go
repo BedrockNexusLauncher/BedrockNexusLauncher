@@ -18,6 +18,14 @@ func RemoveDir(path string) error {
 	return os.RemoveAll(path)
 }
 
+// ResolvesToDir reports whether path is, or links to, a directory. A
+// junction into an external game directory is reported as not-a-dir by
+// os.ReadDir, so instance scans check this too.
+func ResolvesToDir(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.IsDir()
+}
+
 func DirExists(path string) bool {
 	_, err := os.Stat(path)
 	if err != nil {

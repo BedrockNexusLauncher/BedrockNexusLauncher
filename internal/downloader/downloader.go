@@ -57,6 +57,22 @@ type Manager struct {
 	tasks  map[string]*state
 	events Events
 	opts   Options
+	// emitEvent, when set, receives events instead of the Wails bus
+	// (headless CLI downloads, see sync.go). GUI managers leave it nil.
+	emitEvent func(name string, data ...any) bool
+}
+
+// emit routes an event to the headless hook when set, else to the Wails
+// application bus (a no-op without an application, so CLI use never
+// dereferences a nil app).
+func (m *Manager) emit(name string, data ...any) {
+	if m.emitEvent != nil {
+		m.emitEvent(name, data...)
+		return
+	}
+	if app := application.Get(); app != nil && app.Event != nil {
+		app.Event.Emit(name, data...)
+	}
 }
 
 type state struct {
@@ -415,7 +431,7 @@ func (m *Manager) run(s *state) {
 			if m.events.ProgressFactory != nil {
 				payload = m.events.ProgressFactory(snap)
 			}
-			application.Get().Event.Emit(m.events.Progress, payload)
+			m.emit(m.events.Progress, payload)
 		}
 		buf := make([]byte, 128*1024)
 		lastEmit := time.Now()
@@ -461,7 +477,7 @@ func (m *Manager) run(s *state) {
 					if m.events.ProgressFactory != nil {
 						payload = m.events.ProgressFactory(snap)
 					}
-					application.Get().Event.Emit(m.events.Progress, payload)
+					m.emit(m.events.Progress, payload)
 					lastEmit = time.Now()
 				}
 			}
@@ -590,7 +606,7 @@ func (m *Manager) run(s *state) {
 			if m.events.ProgressFactory != nil {
 				payload = m.events.ProgressFactory(snap)
 			}
-			application.Get().Event.Emit(m.events.Progress, payload)
+			m.emit(m.events.Progress, payload)
 			m.emitDone(local.dest)
 		}
 		m.finishRunning(local)
@@ -686,7 +702,7 @@ func (m *Manager) emitStatus(status string, dest string) {
 	if m.events.StatusFactory != nil {
 		payload = m.events.StatusFactory(status, dest)
 	}
-	application.Get().Event.Emit(m.events.Status, payload)
+	m.emit(m.events.Status, payload)
 }
 
 func (m *Manager) emitDone(dest string) {
@@ -697,7 +713,7 @@ func (m *Manager) emitDone(dest string) {
 	if m.events.DoneFactory != nil {
 		payload = m.events.DoneFactory(dest)
 	}
-	application.Get().Event.Emit(m.events.Done, payload)
+	m.emit(m.events.Done, payload)
 }
 
 func (m *Manager) emitError(err string, dest string) {
@@ -708,7 +724,7 @@ func (m *Manager) emitError(err string, dest string) {
 	if m.events.ErrorFactory != nil {
 		payload = m.events.ErrorFactory(err, dest)
 	}
-	application.Get().Event.Emit(m.events.Error, payload)
+	m.emit(m.events.Error, payload)
 }
 
 // stallTimeout is how long a download attempt may go without a single

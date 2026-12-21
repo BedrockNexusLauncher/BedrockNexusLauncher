@@ -75,6 +75,14 @@ and is not affiliated with, endorsed by or sponsored by Mojang Studios or
 Microsoft Corporation.
 
 LeviLauncher (https://github.com/LiteLDev/LeviLauncher) - GPL-3.0-only.
+LeviLauncher v1.1.0 port (2026-12-21): the built-in lip-compatible package
+manager (internal/lipcore, internal/lipindex, internal/catalog), CLI mode
+(internal/cli), storage-layout migration (internal/storage, internal/apppath),
+catalogue v4 frontend logic, device-token retry, on-device sunrise/sunset,
+proxy/mirror settings and the native loader source (native/bedrocknexus) are
+ported from LiteLDev/LeviLauncher v1.1.0 (GPL-3.0-only) with Bedrock Nexus
+branding and adaptations.
+
 UWP support (internal/uwp, internal/uwpdownload, internal/versions/uwp_package.go) mirrored from LeviLauncher v1.0.x with module-path adaptation.
 
 

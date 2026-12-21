@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/contentmgr"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/curseforge/client"
 	cursetypes "github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/curseforge/client/types"
@@ -486,7 +487,11 @@ func (a *Minecraft) startupEssential() {
 }
 
 func (a *Minecraft) startupDeferred() {
-	launch.EnsureGamingServicesInstalled(a.ctx)
+	// Gaming Services is a GDK dependency; UWP-only users are not
+	// prompted for it at startup.
+	if mcservice.HasGDKInstance() {
+		launch.EnsureGamingServicesInstalled(a.ctx)
+	}
 	mcservice.ReconcileRegisteredFlags()
 }
 
@@ -531,6 +536,21 @@ func (a *Minecraft) OpenWorldsExplorer(name string, isPreview bool) {
 }
 
 func (a *Minecraft) OpenPathDir(dir string) { mcservice.OpenPathDir(dir) }
+
+// GetLogsDir returns the launcher logs folder (error-dialog "open logs").
+func (a *Minecraft) GetLogsDir() string { return apppath.LogsDir() }
+
+// OpenLogsFolder opens the launcher logs folder in Explorer.
+func (a *Minecraft) OpenLogsFolder() { mcservice.OpenPathDir(apppath.LogsDir()) }
+
+// Mirror-source + GitHub proxy settings (LeviLauncher v1.1.0 port).
+func (a *Minecraft) GetMirrorEnabled() bool               { return mcservice.GetMirrorEnabled() }
+func (a *Minecraft) SetMirrorEnabled(enabled bool) string { return mcservice.SetMirrorEnabled(enabled) }
+func (a *Minecraft) GetLipGithubProxy() string            { return mcservice.GetLipGithubProxy() }
+func (a *Minecraft) SetLipGithubProxy(proxy string) string {
+	return mcservice.SetLipGithubProxy(proxy)
+}
+func (a *Minecraft) GetGithubProxyPresets() []string { return mcservice.GetGithubProxyPresets() }
 
 func (a *Minecraft) CreateSkinPack(name string, skins []skinpack.SkinInput) string {
 	path, err := skinpack.Create(name, skins)

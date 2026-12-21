@@ -50,6 +50,31 @@ func SignInSharedAccount(ctx context.Context, dir string, hwnd uintptr, dispatch
 	}, dispatch)
 }
 
+// ForgetSharedAccount removes the saved Microsoft account selection and its
+// cached content keys, and drops the in-memory session. Signing out while
+// signed out succeeds.
+func ForgetSharedAccount(dir string) (err error) {
+	if dir == "" {
+		return &Error{Code: "ERR_AUTH_ACCOUNT_SELECTION", Reason: "invalid account directory"}
+	}
+	selectionMu.Lock()
+	defer selectionMu.Unlock()
+	defer recoverFailure(&err)
+	if _, statErr := os.Stat(dir); os.IsNotExist(statErr) {
+		xbox.ConfigureAccountSelection("", nil)
+		return nil
+	}
+	lock := lockAccountSelection(dir)
+	defer windows.CloseHandle(lock)
+	if e := os.Remove(filepath.Join(dir, "wam-account.dpapi")); e != nil && !os.IsNotExist(e) {
+		return &Error{Code: "ERR_AUTH_ACCOUNT_SELECTION", Reason: "cannot remove saved account", cause: e}
+	}
+	selectionEpoch.Add(1)
+	xbox.ConfigureAccountSelection("", nil)
+	_ = xbox.ResetSession()
+	return nil
+}
+
 func saveSharedAccountSelection(dir, id string) (err error) {
 	selectionMu.Lock()
 	defer selectionMu.Unlock()

@@ -13,12 +13,12 @@ import (
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/config"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/discord"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/eventsink"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/launch"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/peeditor"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/utils"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/vcruntime"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/versions"
-	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/sys/windows"
 )
 
@@ -88,7 +88,7 @@ func (l *Launcher) Launch(ctx context.Context, name string, checkRunning bool) s
 	}
 	// آخرین نسخه اجرا شده را برای حالت last_launched ثبت خودکارِ پچ ذخیره می‌کند
 	config.SetLastLaunchedVersion(strings.TrimSpace(name))
-	application.Get().Event.Emit(launch.EventMcLaunchStart, struct{}{})
+	eventsink.From(ctx).Emit(launch.EventMcLaunchStart, struct{}{})
 	_ = vcruntime.EnsureForVersion(ctx, dir)
 
 	var args []string

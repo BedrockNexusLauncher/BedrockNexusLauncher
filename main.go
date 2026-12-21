@@ -30,6 +30,7 @@ import (
 	"gopkg.in/natefinch/npipe.v2"
 
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/cli"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/config"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/discord"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/extractor"
@@ -39,6 +40,7 @@ import (
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/msixvc"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/peeditor"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/resourcerules"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/storage"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/tray"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/types"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/update"
@@ -876,6 +878,15 @@ func init() {
 }
 
 func main() {
+	// CLI mode (ported from LeviLauncher v1.1.0): a <noun> <verb> command
+	// runs in the terminal and exits; no args / GUI switches / file
+	// association args fall through to the GUI unchanged. Must run before
+	// parseArgs, runtime checks and the single-instance guard.
+	cli.CurseForgeAPIKeyBuild = curseForgeAPIKeyBuild
+	if handled, code := cli.RunCLI(os.Args[1:]); handled {
+		os.Exit(code)
+	}
+
 	initialURL, autoLaunchVersion, postUpdateRestart, debugMode, importFiles := parseArgs()
 	var debugConsoleErr error
 	if debugMode {
@@ -893,7 +904,19 @@ func main() {
 		return
 	}
 
+	_ = os.MkdirAll(apppath.LogsDir(), 0o755)
 	diagnostics := initStartupDiagnostics(debugMode)
+
+	// One-time, non-destructive storage-layout migration (LeviLauncher
+	// v1.1.0 layout adapted to Bedrock Nexus paths). Never blocks launch:
+	// on failure apppath falls back to the legacy layout and the next
+	// start retries.
+	if outcome, err := storage.MigrateIfNeeded(); err != nil {
+		log.Printf("[startup] storage migration outcome %v: %v (continuing)", outcome, err)
+	}
+	if err := apppath.EnsureDirs(); err != nil {
+		log.Printf("[startup] EnsureDirs: %v", err)
+	}
 	defer diagnostics.Close()
 	defer func() {
 		if recovered := recover(); recovered != nil {

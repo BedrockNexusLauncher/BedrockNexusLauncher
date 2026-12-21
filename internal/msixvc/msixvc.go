@@ -8,10 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/downloader"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/eventsink"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/gdkversions"
 )
 
@@ -76,12 +75,12 @@ func StartDownload(ctx context.Context, rawurl string, md5sum string) string {
 	// verified whenever the catalog provides one.
 	parsed, perr := url.Parse(strings.TrimSpace(rawurl))
 	if perr != nil || !gdkversions.ValidDownloadURL(parsed) {
-		application.Get().Event.Emit(EventDownloadError, "ERR_INVALID_DOWNLOAD_URL")
+		eventsink.Emit(EventDownloadError, "ERR_INVALID_DOWNLOAD_URL")
 		return ""
 	}
 	dir, err := apppath.InstallersDir()
 	if err != nil {
-		application.Get().Event.Emit(EventDownloadError, err.Error())
+		eventsink.Emit(EventDownloadError, err.Error())
 		return ""
 	}
 	fname := deriveFilename(rawurl)

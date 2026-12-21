@@ -12,6 +12,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/discord"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/eventsink"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/registry"
 	"golang.org/x/sys/windows"
 )
@@ -46,7 +47,7 @@ func FindWindowByTitleExact(title string) bool {
 
 func EnsureGamingServicesInstalled(ctx context.Context) bool {
 	if _, err := registry.GetAppxInfo("Microsoft.GamingServices"); err != nil {
-		application.Get().Event.Emit(EventGamingServicesMissing, struct{}{})
+		eventsink.Emit(EventGamingServicesMissing, struct{}{})
 		return false
 	}
 	return true
@@ -218,38 +219,38 @@ func MonitorGameProcess(ctx context.Context, versionDir string, launchPID int) {
 		pid = uint32(launchPID)
 	}
 
-	found, launchExited, canceled := waitForGameProcess(ctx, versionDir, pid, 120*time.Second)
+	processTimeout, windowTimeout := timeoutsFrom(ctx)
+	found, launchExited, canceled := waitForGameProcess(ctx, versionDir, pid, processTimeout)
 	if canceled {
 		return
 	}
 
 	if !found {
 		if launchExited {
-			application.Get().Event.Emit(EventMcLaunchFailed, "ERR_LAUNCH_GAME")
+			eventsink.From(ctx).Emit(EventMcLaunchFailed, "ERR_LAUNCH_GAME")
 		} else {
 			log.Printf("Minecraft launch monitor timed out: versionDir=%q launchPID=%d gameProcess=%t gameWindow=%t", versionDir, launchPID, isMinecraftProcessRunning(), isGameWindowVisible())
-			application.Get().Event.Emit(EventMcLaunchFailed, "ERR_LAUNCH_TIMEOUT")
+			eventsink.From(ctx).Emit(EventMcLaunchFailed, "ERR_LAUNCH_TIMEOUT")
 		}
 		discord.SetLauncherIdle()
 		return
 	}
 
-	found, visible, canceled := waitForGameWindow(ctx, versionDir, 60*time.Second)
+	found, visible, canceled := waitForGameWindow(ctx, versionDir, windowTimeout)
 	if canceled {
 		return
 	}
 
 	if !found {
-		application.Get().Event.Emit(EventMcLaunchFailed, "ERR_LAUNCH_GAME")
+		eventsink.From(ctx).Emit(EventMcLaunchFailed, "ERR_LAUNCH_GAME")
 		discord.SetLauncherIdle()
 		return
 	}
 
-	application.Get().Event.Emit(EventMcLaunchDone, struct{}{})
+	eventsink.From(ctx).Emit(EventMcLaunchDone, struct{}{})
 
-	if visible {
-		w := application.Get().Window.Current()
-		if w != nil {
+	if visible && eventsink.HasApplication() {
+		if w := application.Get().Window.Current(); w != nil {
 			w.Minimise()
 		}
 	}

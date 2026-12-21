@@ -24,14 +24,20 @@ func QuitRequested() bool {
 // through here.
 func QuitLauncher() {
 	quitRequested.Store(true)
-	application.Get().Quit()
+	if app := application.Get(); app != nil {
+		app.Quit()
+	}
 }
 
 // GetMainWindow returns the launcher window, or nil while it does not exist
 // yet: a monitor started from the single-instance pipe can run before the
 // window is created.
 func GetMainWindow() application.Window {
-	w, ok := application.Get().Window.GetByName("main")
+	app := application.Get()
+	if app == nil {
+		return nil
+	}
+	w, ok := app.Window.GetByName("main")
 	if !ok {
 		return nil
 	}

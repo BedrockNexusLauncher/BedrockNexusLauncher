@@ -26,13 +26,13 @@ import (
 	buildcfg "github.com/BedrockNexusLauncher/BedrockNexusLauncher/build"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/config"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/eventsink"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/httpx"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/types"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/utils"
 	"github.com/Masterminds/semver/v3"
 	"github.com/mouuff/go-rocket-update/pkg/provider"
 	"github.com/mouuff/go-rocket-update/pkg/updater"
-	"github.com/wailsapp/wails/v3/pkg/application"
 	winreg "golang.org/x/sys/windows/registry"
 )
 
@@ -157,7 +157,7 @@ func emitUpdateError(code string, err error) error {
 	} else {
 		log.Printf("update %s", code)
 	}
-	application.Get().Event.Emit(EventAppUpdateError, makeUpdateErrorPayload(code, detail))
+	eventsink.Emit(EventAppUpdateError, makeUpdateErrorPayload(code, detail))
 	if err != nil {
 		return fmt.Errorf("%s: %w", code, err)
 	}
@@ -244,7 +244,10 @@ func getAcceptBeta() bool {
 }
 
 func selectUpdateRelease(releases []githubRelease, version string) (githubRelease, bool) {
-	acceptBeta := getAcceptBeta()
+	return selectUpdateReleaseFor(releases, version, getAcceptBeta())
+}
+
+func selectUpdateReleaseFor(releases []githubRelease, version string, acceptBeta bool) (githubRelease, bool) {
 	cur := strings.TrimPrefix(strings.TrimSpace(version), "v")
 	vCur, err1 := semver.NewVersion(cur)
 	for _, release := range releases {
@@ -469,7 +472,7 @@ func downloadUpdateAsset(ctx context.Context, urls []string, dest string) error 
 			lastErr = fmt.Errorf("HTTP %s", resp.Status)
 			continue
 		}
-		application.Get().Event.Emit(EventAppUpdateStatus, "downloading")
+		eventsink.From(ctx).Emit(EventAppUpdateStatus, "downloading")
 		f, ferr := os.Create(tmp)
 		if ferr != nil {
 			resp.Body.Close()
@@ -491,7 +494,7 @@ func downloadUpdateAsset(ctx context.Context, urls []string, dest string) error 
 				}
 				downloaded += int64(wn)
 				if time.Since(lastEmit) >= 250*time.Millisecond {
-					application.Get().Event.Emit(EventAppUpdateProgress, AppUpdateProgress{Phase: "download", Downloaded: downloaded, Total: total})
+					eventsink.From(ctx).Emit(EventAppUpdateProgress, AppUpdateProgress{Phase: "download", Downloaded: downloaded, Total: total})
 					lastEmit = time.Now()
 				}
 			}
@@ -503,7 +506,7 @@ func downloadUpdateAsset(ctx context.Context, urls []string, dest string) error 
 				break
 			}
 		}
-		application.Get().Event.Emit(EventAppUpdateProgress, AppUpdateProgress{Phase: "download", Downloaded: downloaded, Total: total})
+		eventsink.From(ctx).Emit(EventAppUpdateProgress, AppUpdateProgress{Phase: "download", Downloaded: downloaded, Total: total})
 		cerr := f.Close()
 		resp.Body.Close()
 		cancel()
@@ -578,7 +581,7 @@ func CheckUpdate(version string) types.CheckUpdate {
 
 func Update(version string) error {
 	ctx := context.Background()
-	application.Get().Event.Emit(EventAppUpdateStatus, "checking")
+	eventsink.Emit(EventAppUpdateStatus, "checking")
 	exePath, err := os.Executable()
 	if err != nil {
 		// The install dir — and with it the write-access check and the
@@ -612,7 +615,7 @@ func Update(version string) error {
 	}
 
 	if runtime.GOOS == "windows" && !utils.CanWriteDir(instDir) {
-		application.Get().Event.Emit(EventAppUpdateStatus, "elevating")
+		eventsink.Emit(EventAppUpdateStatus, "elevating")
 		if err := startSelfUpdateElevated(exePath, curVer); err != nil {
 			return emitUpdateError("ERR_UPDATE_ADMIN_REQUIRED", err)
 		}
@@ -627,8 +630,7 @@ func Update(version string) error {
 		execName += ".exe"
 	}
 
-	base := apppath.BaseRoot()
-	updDir := filepath.Join(base, "updates")
+	updDir := apppath.UpdatesDir()
 	if err := os.MkdirAll(updDir, 0o755); err != nil {
 		return emitUpdateError("ERR_UPDATE_WRITE_FAILED", err)
 	}
@@ -655,8 +657,8 @@ func Update(version string) error {
 	if fi, statErr := os.Stat(zipPath); statErr == nil && fi.Size() > 0 {
 		if err := verifyFileSHA256(zipPath, expectedSHA); err == nil {
 			verified = true
-			application.Get().Event.Emit(EventAppUpdateStatus, "downloaded")
-			application.Get().Event.Emit(EventAppUpdateProgress, AppUpdateProgress{Phase: "download", Downloaded: fi.Size(), Total: fi.Size()})
+			eventsink.Emit(EventAppUpdateStatus, "downloaded")
+			eventsink.Emit(EventAppUpdateProgress, AppUpdateProgress{Phase: "download", Downloaded: fi.Size(), Total: fi.Size()})
 		} else {
 			_ = os.Remove(zipPath)
 		}
@@ -677,7 +679,7 @@ func Update(version string) error {
 		Version:        curVer,
 	}
 
-	application.Get().Event.Emit(EventAppUpdateStatus, "installing")
+	eventsink.Emit(EventAppUpdateStatus, "installing")
 	status, err := u.Update()
 	if err != nil {
 		return emitUpdateError("ERR_UPDATE_INSTALL_FAILED", err)
@@ -686,13 +688,13 @@ func Update(version string) error {
 	_ = u.CleanUp()
 	_ = os.RemoveAll(updDir)
 	log.Printf("Update status: %+v", status)
-	application.Get().Event.Emit(EventAppUpdateStatus, "installed")
+	eventsink.Emit(EventAppUpdateStatus, "installed")
 
 	exe, err := os.Executable()
 	if err != nil {
 		return emitUpdateError("ERR_UPDATE_RESTART_FAILED", err)
 	}
-	application.Get().Event.Emit(EventAppUpdateStatus, "restarting")
+	eventsink.Emit(EventAppUpdateStatus, "restarting")
 	if err := restartProgram(exe); err != nil {
 		return emitUpdateError("ERR_UPDATE_RESTART_FAILED", err)
 	}

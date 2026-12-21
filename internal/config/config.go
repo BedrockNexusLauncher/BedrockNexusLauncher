@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	json "github.com/goccy/go-json"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
+	json "github.com/goccy/go-json"
 )
 
 var (
@@ -33,6 +33,22 @@ type AppConfig struct {
 	// LastLaunchedVersion آخرین نسخه‌ای که با لانچر اجرا شده است؛ برای حالت
 	// last_launched مربوط به PatchRegisterMode استفاده می‌شود
 	LastLaunchedVersion string `json:"last_launched_version"`
+	// LipGithubProxy is the user-configured GitHub proxy (Settings picker);
+	// empty means none configured. Old bare forms are completed on read
+	// (see CompleteGithubProxy in proxy.go).
+	LipGithubProxy string `json:"lip_github_proxy,omitempty"`
+	// MirrorSourceEnabled is nil until the user flips the global mirror
+	// switch; mirrors are OFF by default in Bedrock Nexus.
+	MirrorSourceEnabled *bool `json:"mirror_source_enabled,omitempty"`
+	// OnGameLaunch / OnGameExit / MinimizeToTray are the launcher window
+	// behaviours around a game session (CLI `config` keys on-game-launch,
+	// on-game-exit, minimize-to-tray); empty means the default.
+	OnGameLaunch   string `json:"on_game_launch,omitempty"`
+	OnGameExit     string `json:"on_game_exit,omitempty"`
+	MinimizeToTray bool   `json:"minimize_to_tray,omitempty"`
+	// CurrentInstance is the default instance of the command line ("use"),
+	// the instance commands act on when none is named.
+	CurrentInstance string `json:"current_instance,omitempty"`
 }
 
 // Patch register mode values (see AppConfig.PatchRegisterMode)
