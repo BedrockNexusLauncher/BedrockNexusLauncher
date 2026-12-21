@@ -149,17 +149,20 @@ func GetContentRoots(name string) types.ContentRoots {
 	verName := strings.TrimSpace(name)
 	isPreview := false
 	isIsolation := false
+	packageType := versions.PackageTypeGDK
 	if verName != "" {
 		if vdir, err := apppath.VersionsDir(); err == nil && strings.TrimSpace(vdir) != "" {
 			dir := filepath.Join(vdir, verName)
 			if m, merr := versions.ReadMeta(dir); merr == nil {
 				isIsolation = m.EnableIsolation
 				isPreview = strings.EqualFold(strings.TrimSpace(m.Type), "preview")
+				packageType = versions.NormalizePackageType(m.PackageType)
 			}
 		}
 	}
 	roots.IsIsolation = isIsolation
 	roots.IsPreview = isPreview
+	roots.PackageType = packageType
 	gameDirName := "Minecraft Bedrock"
 	if isPreview {
 		gameDirName = "Minecraft Bedrock Preview"
@@ -180,8 +183,12 @@ func GetContentRoots(name string) types.ContentRoots {
 	users := filepath.Join(base, "Users")
 	shared := filepath.Join(users, "Shared", "games", "com.mojang")
 	roots.UsersRoot = users
+	roots.ComMojangRoot = shared
+	roots.Worlds = filepath.Join(shared, "minecraftWorlds")
 	roots.ResourcePacks = filepath.Join(shared, "resource_packs")
 	roots.BehaviorPacks = filepath.Join(shared, "behavior_packs")
+	roots.SkinPacks = filepath.Join(shared, "skin_packs")
+	roots.Screenshots = filepath.Join(shared, "Screenshots")
 	return roots
 }
 
@@ -907,4 +914,21 @@ func CreateDesktopShortcut(name string) string {
 		}
 	}
 	return ""
+}
+
+// HasGDKInstance reports whether any installed instance needs Gaming
+// Services (i.e. is not UWP-only). With no instances at all it returns
+// true, so a fresh install still gets the startup check; a user with
+// only UWP instances is not prompted for a GDK-only dependency.
+func HasGDKInstance() bool {
+	metas := ListVersionMetas()
+	if len(metas) == 0 {
+		return true
+	}
+	for _, m := range metas {
+		if versions.NormalizePackageType(m.PackageType) != versions.PackageTypeUWP {
+			return true
+		}
+	}
+	return false
 }

@@ -101,3 +101,41 @@ func SetPatchRegisterMode(mode string) string {
 	}
 	return ""
 }
+
+// GetMirrorEnabled returns the effective mirror switch value (off by
+// default; only an explicit user choice turns mirrors on).
+func GetMirrorEnabled() bool {
+	return utils.IsMirrorEnabled()
+}
+
+// SetMirrorEnabled persists an explicit mirror switch choice.
+func SetMirrorEnabled(enabled bool) string {
+	if err := config.Update(func(c *config.AppConfig) { c.MirrorSourceEnabled = &enabled }); err != nil {
+		return "ERR_WRITE_FILE"
+	}
+	return ""
+}
+
+// GetLipGithubProxy returns the GitHub proxy shown in Settings: the
+// configured proxy (old bare forms completed), otherwise the default.
+func GetLipGithubProxy() string {
+	return config.GithubProxy()
+}
+
+// SetLipGithubProxy validates and persists the GitHub proxy. It applies
+// to the next package/catalog operation.
+func SetLipGithubProxy(proxy string) string {
+	normalized, err := config.NormalizeGithubProxy(proxy)
+	if err != nil {
+		return "ERR_INVALID_GITHUB_PROXY"
+	}
+	if err := config.Update(func(c *config.AppConfig) { c.LipGithubProxy = normalized }); err != nil {
+		return "ERR_WRITE_FILE"
+	}
+	return ""
+}
+
+// GetGithubProxyPresets returns the preset choices for the Settings picker.
+func GetGithubProxyPresets() []string {
+	return append([]string(nil), config.GithubProxyPresets...)
+}

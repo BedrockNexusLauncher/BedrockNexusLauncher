@@ -21,7 +21,8 @@ type KnownFolder struct {
 
 func FetchHistoricalVersions(preferCN bool) map[string]interface{} {
 	const githubURL = "https://raw.githubusercontent.com/LiteLDev/minecraft-windows-gdk-version-db/refs/heads/main/historical_versions.json"
-	const proxyURL = "https://github.bibk.top/LiteLDev/minecraft-windows-gdk-version-db/raw/refs/heads/main/historical_versions.json"
+	const proxyURL = "https://gh.bibk.top/" + githubURL
+	const ghProxyURL = "https://gh-proxy.org/" + githubURL
 	const gitcodeURL = "https://raw.gitcode.com/dreamguxiang/minecraft-windows-gdk-version-db/raw/main/historical_versions.json"
 	const maxAttemptsPerURL = 2
 
@@ -30,7 +31,7 @@ func FetchHistoricalVersions(preferCN bool) map[string]interface{} {
 	// always tried first and the third-party mirrors (github.bibk.top,
 	// gitcode) are fallback-only for availability. preferCN no longer
 	// promotes a mirror ahead of GitHub.
-	urls := []string{githubURL, proxyURL, gitcodeURL}
+	urls := []string{githubURL, ghProxyURL, proxyURL, gitcodeURL}
 
 	client := httpx.NewClient(5 * time.Second)
 	var lastErr error

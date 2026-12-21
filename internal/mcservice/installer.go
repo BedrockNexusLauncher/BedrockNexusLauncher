@@ -11,13 +11,13 @@ import (
 	"time"
 
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/eventsink"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/extractor"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/msixvc"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/types"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/utils"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/vcruntime"
 	"github.com/Microsoft/go-winio"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 type VersionStatus struct {
@@ -82,7 +82,7 @@ func InstallExtractMsixvc(ctx context.Context, name string, folderName string, i
 				GlobalTotal   int64  `json:"global_total"`
 			}
 			if err := json.Unmarshal([]byte(text), &p); err == nil {
-				application.Get().Event.Emit(EventExtractProgress, types.ExtractProgress{
+				eventsink.Emit(EventExtractProgress, types.ExtractProgress{
 					Dir:           outDir,
 					Bytes:         p.Current,
 					TotalBytes:    p.Total,
@@ -97,7 +97,7 @@ func InstallExtractMsixvc(ctx context.Context, name string, folderName string, i
 
 	rc, msg := extractor.GetWithPipe(inPath, outDir, pipeName)
 	if rc != 0 {
-		application.Get().Event.Emit(EventExtractError, msg)
+		eventsink.Emit(EventExtractError, msg)
 		if strings.TrimSpace(msg) == "" {
 			msg = "ERR_APPX_INSTALL_FAILED"
 		}
@@ -105,7 +105,7 @@ func InstallExtractMsixvc(ctx context.Context, name string, folderName string, i
 		return msg
 	}
 	_ = vcruntime.EnsureForVersion(ctx, outDir)
-	application.Get().Event.Emit(EventExtractDone, outDir)
+	eventsink.Emit(EventExtractDone, outDir)
 	return ""
 }
 

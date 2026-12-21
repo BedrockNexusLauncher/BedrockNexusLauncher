@@ -78,6 +78,11 @@ type MirrorTestResult struct {
 
 type ContentRoots struct {
 	Base          string `json:"base"`
+	PackageType   string `json:"packageType,omitempty"`
+	ComMojangRoot string `json:"comMojangRoot,omitempty"`
+	Worlds        string `json:"worlds,omitempty"`
+	SkinPacks     string `json:"skinPacks,omitempty"`
+	Screenshots   string `json:"screenshots,omitempty"`
 	UsersRoot     string `json:"usersRoot"`
 	ResourcePacks string `json:"resourcePacks"`
 	BehaviorPacks string `json:"behaviorPacks"`
@@ -107,7 +112,13 @@ type InstanceBackupScopeMode struct {
 }
 
 type InstanceBackupModsLIPPackage struct {
-	Identifier        string   `json:"identifier"`
+	Identifier string `json:"identifier"`
+	// PackageID is the lip package id ("github.com/owner/repo") and Identity
+	// the identity the workspace recorded (<id>[#<variant>]); both are filled
+	// in by the backend when the backup is created and are absent from older
+	// backups.
+	PackageID         string   `json:"packageId,omitempty"`
+	Identity          string   `json:"identity,omitempty"`
 	Version           string   `json:"version"`
 	ExplicitInstalled bool     `json:"explicitInstalled"`
 	Folders           []string `json:"folders"`
@@ -223,6 +234,26 @@ type InstanceBackupRestoreProgress struct {
 	TotalSteps  int    `json:"totalSteps"`
 	ScopeKey    string `json:"scopeKey,omitempty"`
 	ScopeLabel  string `json:"scopeLabel,omitempty"`
+	Ts          int64  `json:"ts"`
+	// Sub-progress inside the current step (see LeviLauncher v1.1.0):
+	// SubTotal is omitted when the step has no measured sub-progress;
+	// SubUnit is "bytes", "files" or "packages".
+	SubID      string `json:"subId,omitempty"`
+	SubCurrent int64  `json:"subCurrent,omitempty"`
+	SubTotal   int64  `json:"subTotal,omitempty"`
+	SubUnit    string `json:"subUnit,omitempty"`
+	SubLabel   string `json:"subLabel,omitempty"`
+}
+
+// InstanceBackupCreateProgress reports BackupInstance progress. Phase is
+// "scanning", "writing" or "done".
+type InstanceBackupCreateProgress struct {
+	Phase       string `json:"phase"`
+	Files       int    `json:"files"`
+	TotalFiles  int    `json:"totalFiles"`
+	Bytes       int64  `json:"bytes"`
+	TotalBytes  int64  `json:"totalBytes"`
+	CurrentFile string `json:"currentFile,omitempty"`
 	Ts          int64  `json:"ts"`
 }
 

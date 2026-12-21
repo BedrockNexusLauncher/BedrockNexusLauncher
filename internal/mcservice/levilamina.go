@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	semver "github.com/Masterminds/semver/v3"
-	json "github.com/goccy/go-json"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/httpx"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/lip"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/utils"
+	semver "github.com/Masterminds/semver/v3"
+	json "github.com/goccy/go-json"
 )
 
 type LeviLaminaVersionDB struct {
@@ -24,10 +24,6 @@ type LeviLaminaVersionDB struct {
 }
 
 var fetchLeviLaminaVersionDB = FetchLeviLaminaVersionDB
-var leviLaminaLipIsInstalled = lip.IsInstalled
-var leviLaminaIsPackageExplicitlyInstalledViaDaemon = lip.IsPackageExplicitlyInstalledViaDaemon
-var leviLaminaUpdatePackagesViaDaemon = lip.UpdatePackagesViaDaemon
-var leviLaminaInstallPackagesViaDaemon = lip.InstallPackagesViaDaemon
 
 func resolveSupportedLeviLaminaVersions(db map[string][]string, mcVersion string) []string {
 	v := strings.TrimSpace(mcVersion)
@@ -99,44 +95,15 @@ func findRequestedLeviLaminaVersion(requested string, supported []string) (strin
 	return "", false
 }
 
-func isLipInstallAlreadyInstalledError(err error) bool {
-	if err == nil {
-		return false
-	}
-	msg := strings.ToLower(strings.TrimSpace(err.Error()))
-	if msg == "" {
-		return false
-	}
-	return strings.Contains(msg, "already explicitly installed") ||
-		(strings.Contains(msg, "cannot install package") && strings.Contains(msg, "already installed"))
-}
-
-func isLipInstallAlreadyInstalledErrorForPackage(err error, packageRef string) bool {
-	if !isLipInstallAlreadyInstalledError(err) {
-		return false
-	}
-
-	target := strings.ToLower(strings.TrimSpace(packageRef))
-	if target == "" {
-		return true
-	}
-
-	msg := strings.ToLower(strings.TrimSpace(err.Error()))
-	if strings.Contains(msg, target) {
-		return true
-	}
-	if hash := strings.Index(target, "#"); hash > 0 {
-		return strings.Contains(msg, target[:hash])
-	}
-	return false
-}
-
 func FetchLeviLaminaVersionDB() (map[string][]string, error) {
 	urls := []string{
-		"https://cdn.jsdelivr.net/gh/LiteLDev/levilamina-client-version-db@main/v2/version-db.json",
-		"https://fastly.jsdelivr.net/gh/LiteLDev/levilamina-client-version-db@main/v2/version-db.json",
 		"https://raw.githubusercontent.com/LiteLDev/levilamina-client-version-db/refs/heads/main/v2/version-db.json",
-		"https://github.bibk.top/LiteLDev/levilamina-client-version-db/raw/refs/heads/main/v2/version-db.json",
+	}
+	if lip.MirrorEnabled() {
+		urls = append([]string{
+			"https://gh-proxy.org/https://github.com/LiteLDev/levilamina-client-version-db/raw/refs/heads/main/v2/version-db.json",
+			"https://gh.bibk.top/https://github.com/LiteLDev/levilamina-client-version-db/raw/refs/heads/main/v2/version-db.json",
+		}, urls...)
 	}
 
 	var lastErr error
@@ -178,8 +145,8 @@ func FetchLeviLaminaVersionDB() (map[string][]string, error) {
 }
 
 func InstallLeviLamina(ctx context.Context, mcVersion string, targetName string, llVersion string) string {
-	if !leviLaminaLipIsInstalled() {
-		return "ERR_LIP_NOT_INSTALLED"
+	if GetVersionMeta(targetName).PackageType == "uwp" {
+		return "ERR_UWP_UNSUPPORTED_FEATURE"
 	}
 
 	db, err := fetchLeviLaminaVersionDB()
@@ -219,40 +186,46 @@ func InstallLeviLamina(ctx context.Context, mcVersion string, targetName string,
 		return "ERR_TARGET_NOT_FOUND"
 	}
 
-	basePkg := "github.com/LiteLDev/LeviLamina#client"
-	pkg := fmt.Sprintf("%s@%s", basePkg, llVersion)
-	explicitInstalled, listErr := leviLaminaIsPackageExplicitlyInstalledViaDaemon(ctx, targetDir, basePkg)
+	// Change an installed LeviLamina in place, whatever variant it was
+	// installed with; otherwise request its client variant.
+	states, listErr := queryLIPPackageStates(ctx, targetDir)
 	if listErr != nil {
-		log.Printf("InstallLeviLamina: lipd list failed, fallback to install-first strategy: %v", listErr)
+		log.Printf("InstallLeviLamina: lip list failed, fallback to install-first strategy: %v", listErr)
+	}
+	// The identity follows the target release (lipRunSwitching); a tooth.json release
+	// without the client label holds only a server build, which is not
+	// installed on a client.
+	state, installed := lipInstalledFor(states, leviLaminaPackageID, "")
+	ref := leviLaminaPackageID + "#" + lipClientVariant
+	if installed && strings.TrimSpace(state.Identity) != "" {
+		ref = state.Identity
+	}
+	var pkg string
+	run := func(op func(context.Context, string, []string) error) error {
+		var err error
+		pkg, err = lipRunSwitching(ctx, "InstallLeviLamina", op, targetDir, ref, llVersion, nil, false)
+		return err
 	}
 
-	if explicitInstalled {
+	if state.ExplicitInstalled {
 		log.Printf("Updating LeviLamina %s for %s using LIP", llVersion, targetName)
-		if err := leviLaminaUpdatePackagesViaDaemon(ctx, targetDir, []string{pkg}); err != nil {
-			if code := lip.ErrorCode(err); code == "ERR_LIP_NOT_INSTALLED" {
-				return code
-			}
-			log.Printf("InstallLeviLamina: lipd update failed: %v", err)
+		if err := run(lipUpdatePackages); err != nil {
+			log.Printf("InstallLeviLamina: lip update failed: %s", lip.ErrorMessage(err))
 			return "ERR_LIP_INSTALL_FAILED"
 		}
 		return ""
 	}
 
 	log.Printf("Installing LeviLamina %s for %s using LIP", llVersion, targetName)
-	if err := leviLaminaInstallPackagesViaDaemon(ctx, targetDir, []string{pkg}); err != nil {
-		if code := lip.ErrorCode(err); code == "ERR_LIP_NOT_INSTALLED" {
-			return code
-		}
-		if !isLipInstallAlreadyInstalledErrorForPackage(err, basePkg) {
-			log.Printf("InstallLeviLamina: lipd install failed: %v", err)
+	err = run(lipInstallPackages)
+	if err != nil {
+		if !isLipAlreadyExplicitlyInstalledFor(err, leviLaminaPackageID) {
+			log.Printf("InstallLeviLamina: lip install failed: %s", lip.ErrorMessage(err))
 			return "ERR_LIP_INSTALL_FAILED"
 		}
-		log.Printf("InstallLeviLamina: package already installed, switching to update: %v", err)
-		if updateErr := leviLaminaUpdatePackagesViaDaemon(ctx, targetDir, []string{pkg}); updateErr != nil {
-			if code := lip.ErrorCode(updateErr); code == "ERR_LIP_NOT_INSTALLED" {
-				return code
-			}
-			log.Printf("InstallLeviLamina: lipd update failed: %v", updateErr)
+		log.Printf("InstallLeviLamina: package already installed, switching to update: %s", lip.ErrorMessage(err))
+		if updateErr := lipUpdatePackages(ctx, targetDir, []string{pkg}); updateErr != nil {
+			log.Printf("InstallLeviLamina: lip update failed: %s", lip.ErrorMessage(updateErr))
 			return "ERR_LIP_INSTALL_FAILED"
 		}
 	}
@@ -261,10 +234,6 @@ func InstallLeviLamina(ctx context.Context, mcVersion string, targetName string,
 }
 
 func UninstallLeviLamina(ctx context.Context, targetName string) string {
-	if !lip.IsInstalled() {
-		return "ERR_LIP_NOT_INSTALLED"
-	}
-
 	vdir, err := apppath.VersionsDir()
 	if err != nil || strings.TrimSpace(vdir) == "" {
 		return "ERR_ACCESS_VERSIONS_DIR"
@@ -274,42 +243,6 @@ func UninstallLeviLamina(ctx context.Context, targetName string) string {
 		return "ERR_TARGET_NOT_FOUND"
 	}
 
-	packageRefBase := "github.com/LiteLDev/LeviLamina#client"
-	state, queryErr := lip.GetPackageInstallStateViaDaemon(ctx, targetDir, packageRefBase)
-	if queryErr != nil {
-		if code := lip.ErrorCode(queryErr); code == "ERR_LIP_NOT_INSTALLED" {
-			return code
-		}
-		log.Printf("UninstallLeviLamina: failed to query package state for %s in %s: %v", packageRefBase, targetName, queryErr)
-	} else if state.Installed && !state.ExplicitInstalled {
-		return "ERR_LIP_PACKAGE_REQUIRED_BY_DEPENDENTS"
-	}
-
 	log.Printf("Uninstalling LeviLamina for %s using LIP", targetName)
-	if err := lip.UninstallPackagesViaDaemon(ctx, targetDir, []string{packageRefBase}, false); err != nil {
-		if code := lip.ErrorCode(err); code == "ERR_LIP_NOT_INSTALLED" {
-			return code
-		}
-		log.Printf("UninstallLeviLamina: lipd uninstall failed: %v", err)
-		return "ERR_LIP_PACKAGE_UNINSTALL_FAILED"
-	}
-
-	postState, postQueryErr := lip.GetPackageInstallStateViaDaemon(ctx, targetDir, packageRefBase)
-	if postQueryErr != nil {
-		if code := lip.ErrorCode(postQueryErr); code == "ERR_LIP_NOT_INSTALLED" {
-			return code
-		}
-		log.Printf("UninstallLeviLamina: post-uninstall query failed for %s in %s: %v", packageRefBase, targetName, postQueryErr)
-		return ""
-	}
-
-	if postState.Installed && !postState.ExplicitInstalled {
-		return "ERR_LIP_PACKAGE_DEMOTED_TO_DEPENDENCY"
-	}
-	if postState.Installed && postState.ExplicitInstalled {
-		log.Printf("UninstallLeviLamina: package %s remains explicitly installed in %s after uninstall", packageRefBase, targetName)
-		return "ERR_LIP_PACKAGE_UNINSTALL_FAILED"
-	}
-
-	return ""
+	return uninstallLIPPackageByID(ctx, "UninstallLeviLamina", targetName, targetDir, leviLaminaPackageID, leviLaminaPackageID)
 }

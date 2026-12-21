@@ -18,10 +18,10 @@ import (
 
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/content"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/eventsink"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/packages"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/types"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/utils"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 const (
@@ -66,11 +66,7 @@ func emitInstanceBackupRestoreProgress(
 	scopeKey string,
 	scopeLabel string,
 ) {
-	app := application.Get()
-	if app == nil || app.Event == nil {
-		return
-	}
-	app.Event.Emit(EventInstanceBackupRestoreProgress, types.InstanceBackupRestoreProgress{
+	eventsink.Emit(EventInstanceBackupRestoreProgress, types.InstanceBackupRestoreProgress{
 		Phase:       strings.TrimSpace(phase),
 		CurrentStep: currentStep,
 		TotalSteps:  totalSteps,
@@ -341,7 +337,29 @@ func BackupInstance(name string, request types.InstanceBackupRequest) types.Inst
 	success = true
 	result.ArchivePath = archivePath
 	result.IncludedScopes = append([]string{}, selectedScopes...)
+	emitInstanceBackupCreateDone(archivePath)
 	return result
+}
+
+// emitInstanceBackupCreateDone reports the finished archive's file count
+// and total uncompressed size (the CLI's `backup create` result reads it).
+func emitInstanceBackupCreateDone(archivePath string) {
+	reader, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return
+	}
+	defer reader.Close()
+	progress := types.InstanceBackupCreateProgress{Phase: "done", Ts: time.Now().UnixMilli()}
+	for _, f := range reader.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		progress.Files++
+		progress.Bytes += int64(f.UncompressedSize64)
+	}
+	progress.TotalFiles = progress.Files
+	progress.TotalBytes = progress.Bytes
+	eventsink.Emit(EventInstanceBackupCreateProgress, progress)
 }
 
 func InspectInstanceBackupArchive(archivePath string) types.InstanceBackupArchiveInfo {
@@ -831,6 +849,8 @@ func normalizeInstanceBackupModsLIPPackages(
 		}
 		normalized = append(normalized, types.InstanceBackupModsLIPPackage{
 			Identifier:        identifier,
+			PackageID:         strings.TrimSpace(item.PackageID),
+			Identity:          strings.TrimSpace(item.Identity),
 			Version:           version,
 			ExplicitInstalled: item.ExplicitInstalled,
 			Folders:           folders,
@@ -923,6 +943,8 @@ func cloneInstanceBackupModsLIPPackages(items []types.InstanceBackupModsLIPPacka
 	for _, item := range items {
 		cloned = append(cloned, types.InstanceBackupModsLIPPackage{
 			Identifier:        item.Identifier,
+			PackageID:         item.PackageID,
+			Identity:          item.Identity,
 			Version:           item.Version,
 			ExplicitInstalled: item.ExplicitInstalled,
 			Folders:           append([]string{}, item.Folders...),
@@ -2661,7 +2683,7 @@ func restoreInstanceBackupMods(
 
 	failedInstalls := make([]string, 0)
 	for _, item := range explicitPackages {
-		if errCode := InstallLIPPackage(ctx, targetName, item.Identifier, item.Version); errCode != "" {
+		if errCode := InstallLIPPackage(ctx, targetName, instanceBackupLIPRestoreIdentifier(item), item.Version); errCode != "" {
 			failedInstalls = append(failedInstalls, fmt.Sprintf("%s@%s (%s)", item.Identifier, item.Version, errCode))
 			continue
 		}
@@ -2674,7 +2696,7 @@ func restoreInstanceBackupMods(
 
 	missingPackages := make([]string, 0)
 	for _, item := range lipPackages {
-		state := GetLIPPackageInstallState(ctx, targetName, item.Identifier)
+		state := GetLIPPackageInstallState(ctx, targetName, instanceBackupLIPRestoreIdentifier(item))
 		if !state.Installed {
 			missingPackages = append(missingPackages, fmt.Sprintf("%s@%s", item.Identifier, item.Version))
 			continue

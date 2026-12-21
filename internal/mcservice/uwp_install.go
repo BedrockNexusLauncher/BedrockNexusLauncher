@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/apppath"
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/eventsink"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/types"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/uwp"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/versions"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func InstallExtractAppx(ctx context.Context, archivePath, folderName, channel string) string {
@@ -57,21 +57,15 @@ func InstallExtractAppx(ctx context.Context, archivePath, folderName, channel st
 				return
 			}
 			lastProgress = time.Now()
-			if app := application.Get(); app != nil {
-				app.Event.Emit(EventExtractProgress, types.ExtractProgress{Dir: target, Bytes: p.FileCurrent, TotalBytes: p.FileTotal, GlobalCurrent: p.Current, GlobalTotal: p.Total, CurrentFile: p.File, Ts: time.Now().UnixMilli()})
-			}
+			eventsink.Emit(EventExtractProgress, types.ExtractProgress{Dir: target, Bytes: p.FileCurrent, TotalBytes: p.FileTotal, GlobalCurrent: p.Current, GlobalTotal: p.Total, CurrentFile: p.File, Ts: time.Now().UnixMilli()})
 		},
 	})
 	if err != nil {
 		code := uwp.ErrorCode(err)
 		log.Printf("UWP install failed for %s: %v", folderName, err)
-		if app := application.Get(); app != nil {
-			app.Event.Emit(EventExtractError, code)
-		}
+		eventsink.Emit(EventExtractError, code)
 		return code
 	}
-	if app := application.Get(); app != nil {
-		app.Event.Emit(EventExtractDone, target)
-	}
+	eventsink.Emit(EventExtractDone, target)
 	return ""
 }
