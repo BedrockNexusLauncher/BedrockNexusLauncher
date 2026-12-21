@@ -18,7 +18,7 @@ import {
 } from "@heroui/react";
 import { PageHeader } from "@/components/PageHeader";
 import { UnifiedModal } from "@/components/UnifiedModal";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageContainer } from "@/components/PageContainer";
 import { LAYOUT } from "@/constants/layout";
@@ -37,10 +37,31 @@ import {
   LuSearch,
   LuDownload,
   LuClock,
-  LuFlame,
   LuBookOpen,
   LuExternalLink,
+  LuFilter,
+  LuStar,
 } from "react-icons/lu";
+import {
+  EMPTY_LIP_FILTERS,
+  LIPActiveFilters,
+  LIPCatalogFilters,
+  LipFeaturedTagIcon,
+  type LipCatalogFilterState,
+} from "@/components/LIPCatalogFilters";
+import {
+  DEFAULT_QUERY_STATE,
+  facetOptions,
+  featuredTagsOf,
+  filterCount,
+  licenseFamily,
+  licenseOf,
+  plainTagsOf,
+  runQuery,
+  searchCatalog,
+  toggleValue,
+  type LipSortKey,
+} from "@/utils/lipCatalog";
 import { motion } from "framer-motion";
 import { readCurrentVersionName } from "@/utils/currentVersion";
 import { useCurrentVersion } from "@/utils/CurrentVersionContext";
@@ -65,8 +86,7 @@ const HIDDEN_LIP_PACKAGES = new Set([
   "crashlogger",
 ]);
 
-type LIPSortKey = "hotness" | "updated" | "name";
-type LIPOrderKey = "asc" | "desc";
+type LIPSortKey = LipSortKey;
 type LipRuntimeStatus = {
   installed?: boolean;
 };
@@ -77,6 +97,7 @@ type ParsedSemver = {
   patch: number;
   pre: string[];
 };
+import { getIntlLocale } from "@/utils/intlLocale";
 
 const normalizeSemverInput = (value: string): string =>
   String(value || "")
@@ -187,30 +208,6 @@ const resolveCurrentInstanceName = async (
   }
 };
 
-const parseUpdatedTime = (value: string): number => {
-  const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? timestamp : 0;
-};
-
-const sortPackages = (
-  list: LIPPackageBasicInfo[],
-  sort: LIPSortKey,
-  order: LIPOrderKey,
-) => {
-  const sorted = [...list].sort((a, b) => {
-    if (sort === "hotness") return a.hotness - b.hotness;
-    if (sort === "updated")
-      return parseUpdatedTime(a.updated) - parseUpdatedTime(b.updated);
-    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-  });
-
-  if (order === "desc") {
-    sorted.reverse();
-  }
-
-  return sorted;
-};
-
 const shouldHidePackage = (pkg: LIPPackageBasicInfo): boolean => {
   const name = String(pkg.name || "")
     .trim()
@@ -244,8 +241,18 @@ const LIPPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [allPackages, setAllPackages] = useState<LIPPackageBasicInfo[]>([]);
   const [loading, setLoading] = useState(false);
-  const [sort, setSort] = useState<LIPSortKey>("hotness");
-  const [order, setOrder] = useState<LIPOrderKey>("desc");
+  const [sort, setSort] = useState<LIPSortKey>("relevance");
+  const location = useLocation();
+  const [catalogFilters, setCatalogFilters] =
+    useState<LipCatalogFilterState>(() => {
+      const author = String(
+        (location.state as { author?: string } | null)?.author || "",
+      ).trim();
+      return author
+        ? { ...EMPTY_LIP_FILTERS, author: [author] }
+        : EMPTY_LIP_FILTERS;
+    });
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedGameVersion, setSelectedGameVersion] =
     useState<string>(ALL_GAME_VERSION);
   const [selectedLLVersion, setSelectedLLVersion] =
@@ -560,81 +567,92 @@ const LIPPage: React.FC = () => {
     return gameToLLVersions[selectedGameVersion] || [];
   }, [gameToLLVersions, mappingAvailable, selectedGameVersion]);
 
-  const filteredPackages = useMemo(() => {
-    const keyword = query.trim().toLowerCase();
+  const catalogOptions = useMemo(
+    () => facetOptions(allPackages),
+    [allPackages],
+  );
+  const catalogNames = useMemo(
+    () =>
+      new Map(allPackages.map((pkg) => [pkg.identifier.toLowerCase(), pkg.name])),
+    [allPackages],
+  );
+  const activeFilterCount = filterCount({
+    ...DEFAULT_QUERY_STATE,
+    tags: catalogFilters.tags,
+    license: catalogFilters.license,
+    dep: catalogFilters.dep,
+    author: catalogFilters.author,
+  });
 
-    return allPackages.filter((pkg) => {
+  // The LeviLamina/game-version selects stay Bedrock's own filter; the
+  // catalogue query (search, tag/license/dependency/author filters, sorts)
+  // runs on top of it, and its counts respect it.
+  const llFilterPredicate = useCallback(
+    (pkg: LIPPackageBasicInfo): boolean => {
       const gameFilterActive =
         mappingAvailable && selectedGameVersion !== ALL_GAME_VERSION;
       const llFilterActive =
         mappingAvailable && selectedLLVersion !== ALL_LL_VERSION;
-
       if (gameFilterActive && !pkg.llDependencyRanges?.length) {
-        return false;
+        // The v4 catalogue lists game versions per mod: accept those too.
+        return pkg.gameVersions?.includes(selectedGameVersion) ?? false;
       }
-
       if (gameFilterActive && !llFilterActive) {
-        if (
-          !isLeviLaminaRangesCompatibleWithAnyVersion(
-            pkg.llDependencyRanges,
-            llCandidatesByGame,
-          )
-        ) {
-          return false;
-        }
-      } else if (gameFilterActive && llFilterActive) {
+        return isLeviLaminaRangesCompatibleWithAnyVersion(
+          pkg.llDependencyRanges,
+          llCandidatesByGame,
+        );
+      }
+      if (gameFilterActive && llFilterActive) {
         if (
           llCandidatesByGame.length > 0 &&
           !llCandidatesByGame.includes(selectedLLVersion)
         ) {
           return false;
         }
-        if (
-          !isLeviLaminaVersionCompatible(
-            selectedLLVersion,
-            pkg.llDependencyRanges,
-          )
-        ) {
-          return false;
-        }
-      } else if (llFilterActive) {
-        if (
-          !pkg.llDependencyRanges?.length ||
-          !isLeviLaminaVersionCompatible(
-            selectedLLVersion,
-            pkg.llDependencyRanges,
-          )
-        ) {
-          return false;
-        }
+        return isLeviLaminaVersionCompatible(
+          selectedLLVersion,
+          pkg.llDependencyRanges,
+        );
       }
-
-      if (!keyword) {
-        return true;
+      if (llFilterActive) {
+        return Boolean(
+          pkg.llDependencyRanges?.length &&
+            isLeviLaminaVersionCompatible(
+              selectedLLVersion,
+              pkg.llDependencyRanges,
+            ),
+        );
       }
-
-      const haystacks = [
-        pkg.identifier,
-        pkg.name,
-        pkg.description,
-        pkg.author,
-        ...pkg.tags,
-      ].map((part) => String(part || "").toLowerCase());
-      return haystacks.some((part) => part.includes(keyword));
-    });
-  }, [
-    allPackages,
-    mappingAvailable,
-    query,
-    selectedGameVersion,
-    selectedLLVersion,
-    llCandidatesByGame,
-  ]);
-
-  const sortedPackages = useMemo(
-    () => sortPackages(filteredPackages, sort, order),
-    [filteredPackages, sort, order],
+      return true;
+    },
+    [
+      mappingAvailable,
+      selectedGameVersion,
+      selectedLLVersion,
+      llCandidatesByGame,
+    ],
   );
+
+  const queryResult = useMemo(
+    () =>
+      runQuery(
+        allPackages,
+        {
+          ...DEFAULT_QUERY_STATE,
+          q: query,
+          tags: catalogFilters.tags,
+          license: catalogFilters.license,
+          dep: catalogFilters.dep,
+          author: catalogFilters.author,
+          sort,
+        },
+        searchCatalog(allPackages, query),
+        llFilterPredicate,
+      ),
+    [allPackages, query, catalogFilters, sort, llFilterPredicate],
+  );
+  const sortedPackages = queryResult.matched;
 
   const totalPages = Math.max(1, Math.ceil(sortedPackages.length / PAGE_SIZE));
 
@@ -663,11 +681,11 @@ const LIPPage: React.FC = () => {
   const handleSortChange = (value: LIPSortKey) => {
     setSort(value);
     setPage(1);
-    if (value === "name") {
-      setOrder("asc");
-    } else {
-      setOrder("desc");
-    }
+  };
+
+  const handleCatalogFiltersChange = (next: LipCatalogFilterState) => {
+    setCatalogFilters(next);
+    setPage(1);
   };
 
   const renderSkeletons = () => {
@@ -692,7 +710,7 @@ const LIPPage: React.FC = () => {
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return "-";
-    return new Date(dateStr).toLocaleDateString();
+    return new Date(dateStr).toLocaleDateString(getIntlLocale());
   };
 
   return (
@@ -806,32 +824,63 @@ const LIPPage: React.FC = () => {
                 size="sm"
                 classNames={COMPONENT_STYLES.select}
               >
-                <SelectItem key="hotness">
-                  {t("lip.sort_options.hotness")}
+                <SelectItem key="relevance">
+                  {t("lip.sort_options.relevance")}
+                </SelectItem>
+                <SelectItem key="stars">
+                  {t("lip.sort_options.stars")}
                 </SelectItem>
                 <SelectItem key="updated">
                   {t("lip.sort_options.updated")}
                 </SelectItem>
-                <SelectItem key="name">{t("lip.sort_options.name")}</SelectItem>
+                <SelectItem key="newest">
+                  {t("lip.sort_options.newest")}
+                </SelectItem>
               </Select>
 
-              <Select
-                label={t("lip.order_by")}
-                placeholder={t("lip.select_order")}
-                selectedKeys={[order]}
-                onChange={(e) => {
-                  setOrder(e.target.value as LIPOrderKey);
-                  setPage(1);
-                }}
-                size="sm"
-                classNames={COMPONENT_STYLES.select}
-              >
-                <SelectItem key="desc">
-                  {t("lip.order_options.desc")}
-                </SelectItem>
-                <SelectItem key="asc">{t("lip.order_options.asc")}</SelectItem>
-              </Select>
+              <div className="flex items-end gap-2">
+                <Button
+                  variant={filtersOpen || activeFilterCount > 0 ? "flat" : "bordered"}
+                  color={activeFilterCount > 0 ? "primary" : "default"}
+                  size="sm"
+                  startContent={<LuFilter />}
+                  aria-expanded={filtersOpen}
+                  onPress={() => setFiltersOpen((open) => !open)}
+                >
+                  {t("lip.filters.title")}
+                  {activeFilterCount > 0
+                    ? ` (${activeFilterCount.toLocaleString(getIntlLocale())})`
+                    : ""}
+                </Button>
+                {activeFilterCount > 0 ? (
+                  <Button
+                    variant="light"
+                    size="sm"
+                    onPress={() => handleCatalogFiltersChange(EMPTY_LIP_FILTERS)}
+                  >
+                    {t("lip.filters.clear")}
+                  </Button>
+                ) : null}
+              </div>
             </div>
+
+            <LIPActiveFilters
+              state={catalogFilters}
+              names={catalogNames}
+              onChange={handleCatalogFiltersChange}
+            />
+
+            {filtersOpen ? (
+              <div className="max-h-[45vh] overflow-y-auto pe-1 custom-scrollbar">
+                <LIPCatalogFilters
+                  state={catalogFilters}
+                  options={catalogOptions}
+                  counts={queryResult.counts}
+                  names={catalogNames}
+                  onChange={handleCatalogFiltersChange}
+                />
+              </div>
+            ) : null}
 
             {showMappingUnavailableHint ? (
               <div className="text-sm text-warning-600" role="status">
@@ -909,11 +958,33 @@ const LIPPage: React.FC = () => {
                             <h3 className="text-base sm:text-lg font-bold text-foreground truncate">
                               {pkg.name}
                             </h3>
-                            <span className="text-xs sm:text-sm text-default-500 dark:text-zinc-400 truncate">
-                              {t("lip.by_author_inline", {
-                                author: pkg.author || t("common.unknown"),
-                              })}
-                            </span>
+                            {pkg.author ? (
+                              <button
+                                type="button"
+                                className="text-xs sm:text-sm text-default-500 dark:text-zinc-400 truncate hover:text-primary-500 hover:underline"
+                                title={t("lip.filters.author")}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCatalogFiltersChange({
+                                    ...catalogFilters,
+                                    author: toggleValue(
+                                      catalogFilters.author,
+                                      pkg.author,
+                                    ),
+                                  });
+                                }}
+                              >
+                                {t("lip.by_author_inline", {
+                                  author: pkg.author,
+                                })}
+                              </button>
+                            ) : (
+                              <span className="text-xs sm:text-sm text-default-500 dark:text-zinc-400 truncate">
+                                {t("lip.by_author_inline", {
+                                  author: t("common.unknown"),
+                                })}
+                              </span>
+                            )}
                           </div>
 
                           <p className="text-xs sm:text-sm text-default-500 dark:text-zinc-400 line-clamp-2 w-full">
@@ -923,10 +994,10 @@ const LIPPage: React.FC = () => {
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-default-400 mt-1">
                             <div
                               className="flex items-center gap-1"
-                              title={t("lip.sort_options.hotness")}
+                              title={t("lip.sort_options.stars")}
                             >
-                              <LuFlame className="text-orange-500" />
-                              <span>{pkg.hotness}</span>
+                              <LuStar className="text-amber-500" />
+                              <span>{pkg.stars.toLocaleString(getIntlLocale())}</span>
                             </div>
                             <div
                               className="flex items-center gap-1"
@@ -937,18 +1008,45 @@ const LIPPage: React.FC = () => {
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {pkg.tags.slice(0, 5).map((tag) => (
+                          <div className="flex flex-wrap items-center gap-1 mt-2">
+                            {featuredTagsOf(pkg.tags).map(({ tag }) => (
                               <Chip
-                                key={tag}
+                                key={tag.id}
                                 size="sm"
                                 variant="flat"
                                 radius="sm"
-                                className="h-5 text-[10px] bg-default-100 dark:bg-zinc-800 text-default-500 dark:text-zinc-400 group-hover:bg-default-200 dark:group-hover:bg-zinc-700 transition-colors"
+                                color="primary"
+                                startContent={
+                                  <LipFeaturedTagIcon sprite={tag.icon} size={11} />
+                                }
+                                className="h-5 text-[10px]"
                               >
-                                {tag}
+                                {t(`lip.tags.${tag.id}`)}
                               </Chip>
                             ))}
+                            {plainTagsOf(pkg.tags)
+                              .slice(0, 5)
+                              .map((tag) => (
+                                <Chip
+                                  key={tag}
+                                  size="sm"
+                                  variant="flat"
+                                  radius="sm"
+                                  className="h-5 text-[10px] bg-default-100 dark:bg-zinc-800 text-default-500 dark:text-zinc-400 group-hover:bg-default-200 dark:group-hover:bg-zinc-700 transition-colors"
+                                >
+                                  {tag}
+                                </Chip>
+                              ))}
+                            {licenseOf(pkg) ? (
+                              <span
+                                className="text-[10px] text-default-400"
+                                title={t(
+                                  `lip.license.${licenseFamily(licenseOf(pkg))}`,
+                                )}
+                              >
+                                {licenseOf(pkg)}
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </div>

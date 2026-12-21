@@ -1,3 +1,4 @@
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import React, { useState, useEffect, useCallback } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import {
@@ -78,6 +79,7 @@ import { COMPONENT_STYLES } from "@/constants/componentStyles";
 import { useScrollManager } from "@/hooks/useScrollManager";
 import { useSelectionMode } from "@/hooks/useSelectionMode";
 import { useContentSort } from "@/hooks/useContentSort";
+import { getIntlLocale } from "@/utils/intlLocale";
 import { formatBytes } from "@/utils/formatting";
 import { compareVersions } from "@/utils/version";
 import { getPathBaseName } from "@/utils/fs";
@@ -525,7 +527,7 @@ export default function WorldsListPage() {
 
   return (
     <PageContainer ref={scrollRef}>
-      <Card className={LAYOUT.GLASS_CARD.BASE}>
+      <Card className={cn(LAYOUT.GLASS_CARD.BASE, LAYOUT.LIST_PAGE.HEADER)}>
         <CardBody className="p-6 flex flex-col gap-6">
           <PageHeader
             title={t("contentpage.worlds_list")}
@@ -822,7 +824,7 @@ export default function WorldsListPage() {
                         <div className="flex items-center gap-1.5 bg-default-100/50 dark:bg-zinc-800/50 px-2 py-1 rounded-lg">
                           <FaClock className="text-default-400" />
                           <span>
-                            {new Date(w.LastModified * 1000).toLocaleString()}
+                            {new Date(w.LastModified * 1000).toLocaleString(getIntlLocale())}
                           </span>
                         </div>
                       </div>
@@ -989,7 +991,7 @@ export default function WorldsListPage() {
                       <img
                         src={
                           item.icon ||
-                          "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                          DefaultPackageIcon
                         }
                         alt="icon"
                         className="w-full h-full object-cover"

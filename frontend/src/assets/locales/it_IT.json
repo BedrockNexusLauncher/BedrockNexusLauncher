@@ -242,7 +242,8 @@
       "inherit_label": "Eredita da",
       "inherit_hint": "Copia i dati da una versione isolata di tipo corrispondente",
       "inherit_none": "Nessuna eredità",
-      "inherit_gdk": "Eredita dalla directory GDK"
+      "inherit_gdk": "Eredita dalla directory GDK",
+      "default_name": "La mia istanza {{version}}"
     },
     "mirror": {
       "no_recommended": "Nessun mirror consigliato",
@@ -441,7 +442,14 @@
         "latest_version": "Ultima versione: {{latestVersion}}"
       },
       "unknown_version": "Sconosciuto",
-      "update_button": "Aggiorna"
+      "update_button": "Aggiorna",
+      "github_proxy": {
+        "title": "Proxy GitHub",
+        "desc": "Proxy GitHub usato per scaricare i pacchetti. Lascia vuoto per ripristinare il valore predefinito.",
+        "preset_custom": "Personalizzato",
+        "save_success": "Proxy GitHub salvato",
+        "save_failed": "Impossibile salvare il proxy GitHub"
+      }
     },
     "resource_rules": {
       "title": "Dati runtime del launcher",
@@ -602,6 +610,10 @@
     "search": {
       "placeholder": "Cerca nelle impostazioni",
       "count": "{{count}} sezioni corrispondenti"
+    },
+    "mirror_source": {
+      "title": "Usa mirror",
+      "desc": "Usa i mirror ospitati nella Cina continentale per aggiornamenti, pacchetti e cataloghi delle versioni. Attivo per impostazione predefinita per gli utenti della Cina continentale."
     }
   },
   "downloadmodal": {
@@ -684,7 +696,8 @@
     "unknown": "Sconosciuto",
     "offline": {
       "banner": "Sei offline – contenuti salvati mostrati."
-    }
+    },
+    "open_folder_failed": "Impossibile aprire la cartella"
   },
   "useravatar": {
     "no_login_retry": "Login Xbox non rilevato (clicca per riprovare)",
@@ -1208,7 +1221,8 @@
     "ERR_SKINPACK_CREATE": "Skinpack non creato",
     "ERR_UPDATE_ASSET_MISSING": "File di aggiornamento mancante",
     "ERR_UPDATE_GENERIC": "Aggiornamento fallito",
-    "ERR_UPDATE_VERIFY_FAILED": "Verifica aggiornamento fallita"
+    "ERR_UPDATE_VERIFY_FAILED": "Verifica aggiornamento fallita",
+    "ERR_LIP_INVALID_GITHUB_PROXY": "Inserisci un URL HTTP(S) valido"
   },
   "filemanager": {
     "sort": {
@@ -1440,7 +1454,8 @@
       "downgrade_success": "Retrocessione completata con successo",
       "reinstall_success": "Reinstallazione completata con successo",
       "current_installed_version_label": "Versione attualmente installata",
-      "checking_current_installed_version": "Verifica versione attualmente installata..."
+      "checking_current_installed_version": "Verifica versione attualmente installata...",
+      "prerelease": "Pre-release"
     },
     "guide": {
       "open_button": "Guida sviluppatore",
@@ -1459,7 +1474,10 @@
     "sort_options": {
       "hotness": "Popolarità",
       "updated": "Aggiornato",
-      "name": "Nome"
+      "name": "Nome",
+      "relevance": "Pertinenza",
+      "stars": "Stelle",
+      "newest": "Più recenti"
     },
     "order_options": {
       "desc": "Decrescente",
@@ -1493,7 +1511,47 @@
       "confirm_install_title": "Conferma installazione",
       "confirm_install_body": "Sei sicuro di voler {{action}} {{package}} {{version}} per {{instance}}?"
     },
-    "bedrinth_fallback_hint": "Risultati dal fallback Bedrinth (sperimentale) — i filtri di compatibilità delle versioni non sono disponibili per questi elementi."
+    "bedrinth_fallback_hint": "Risultati dal fallback Bedrinth (sperimentale) — i filtri di compatibilità delle versioni non sono disponibili per questi elementi.",
+    "filters": {
+      "title": "Filtri",
+      "clear": "Cancella tutti i filtri",
+      "active": "Filtri attivi",
+      "tags": "Tag",
+      "other_tags": "Altri tag",
+      "license": "Licenza",
+      "dependencies": "Dipendenze",
+      "exclude": "Escludi {{label}}",
+      "not_label": "non {{label}}",
+      "remove": "Rimuovi filtro: {{label}}",
+      "show_more": "Mostra altri {{count}}",
+      "show_fewer": "Mostra meno",
+      "search_tags": "Cerca tag…",
+      "license_ids": "Licenze: {{family}}",
+      "depends_on": "Dipende da {{name}}",
+      "more_by_owner": "Altro di {{owner}}"
+    },
+    "tags": {
+      "library": "Libreria / API",
+      "utility": "Utilità",
+      "management": "Gestione server",
+      "game-mechanics": "Meccaniche di gioco",
+      "adventure": "Contenuti e avventura",
+      "visual": "Grafica e HUD",
+      "economy": "Economia",
+      "teleport": "Teletrasporto",
+      "anticheat": "Anti-cheat",
+      "optimization": "Ottimizzazione",
+      "bugfix": "Correzioni di bug",
+      "technology": "Tecnica e redstone",
+      "protocol": "Protocollo e multiversione"
+    },
+    "license": {
+      "permissive": "Permissiva",
+      "weak-copyleft": "Copyleft debole",
+      "copyleft": "Copyleft",
+      "other": "Altra",
+      "none": "Nessuna licenza"
+    }
   },
   "server": {
     "offline": "Offline / Impossibile connettersi",

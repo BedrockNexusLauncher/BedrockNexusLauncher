@@ -1,3 +1,4 @@
+import { getIntlLocale } from "@/utils/intlLocale";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -340,7 +341,7 @@ export const UserAvatar = () => {
                       {t("useravatar.stats.blocks_broken")}
                     </span>
                     <span className="text-xs font-bold text-default-700 dark:text-zinc-200">
-                      {stats.blockBroken?.toLocaleString()}
+                      {stats.blockBroken?.toLocaleString(getIntlLocale())}
                     </span>
                   </div>
                 </div>
@@ -353,7 +354,7 @@ export const UserAvatar = () => {
                       {t("useravatar.stats.mobs_defeated")}
                     </span>
                     <span className="text-xs font-bold text-default-700 dark:text-zinc-200">
-                      {stats.mobKilled?.toLocaleString()}
+                      {stats.mobKilled?.toLocaleString(getIntlLocale())}
                     </span>
                   </div>
                 </div>

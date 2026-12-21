@@ -1,3 +1,4 @@
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
@@ -652,7 +653,7 @@ export default function SkinPacksPage() {
   return (
     <PageContainer ref={scrollRef}>
       <div className="w-full max-w-none pb-12 flex flex-col gap-6">
-        <Card className={LAYOUT.GLASS_CARD.BASE}>
+        <Card className={cn(LAYOUT.GLASS_CARD.BASE, LAYOUT.LIST_PAGE.HEADER)}>
           <CardBody className="p-6 flex flex-col gap-6">
             <PageHeader
               title={t("contentpage.skin_packs")}
@@ -1231,7 +1232,7 @@ export default function SkinPacksPage() {
                       <img
                         src={
                           item.icon ||
-                          "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                          DefaultPackageIcon
                         }
                         alt="icon"
                         className="w-full h-full object-cover"

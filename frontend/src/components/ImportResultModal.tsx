@@ -5,6 +5,7 @@ import { FiAlertTriangle } from "react-icons/fi";
 import { FaBug } from "react-icons/fa";
 import { resolveImportError } from "@/utils/importError";
 import { ReportProblemModal } from "@/components/ReportProblemModal";
+import { ErrorResultDetail } from "@/components/ErrorDetail";
 import { UnifiedModal, ModalType } from "./UnifiedModal";
 
 export interface ImportResultModalProps {
@@ -112,6 +113,10 @@ export const ImportResultModal: React.FC<ImportResultModalProps> = ({
               </div>
             </div>
           </div>
+        )}
+
+        {hasFailed && (
+          <ErrorResultDetail result={failed[0].err} alwaysShowLogs />
         )}
 
         {hasFailed && (

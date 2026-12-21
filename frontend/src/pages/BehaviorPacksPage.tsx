@@ -1,3 +1,4 @@
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -78,6 +79,7 @@ type TransferTargetVersion = {
   type: string;
   icon?: string;
 };
+import { getIntlLocale } from "@/utils/intlLocale";
 
 import { SelectionBar } from "@/components/SelectionBar";
 
@@ -531,7 +533,7 @@ export default function BehaviorPacksPage() {
 
   return (
     <PageContainer ref={scrollRef}>
-      <Card className={LAYOUT.GLASS_CARD.BASE}>
+      <Card className={cn(LAYOUT.GLASS_CARD.BASE, LAYOUT.LIST_PAGE.HEADER)}>
         <CardBody className="p-6 flex flex-col gap-6">
           <PageHeader
             title={t("contentpage.behavior_packs")}
@@ -780,7 +782,7 @@ export default function BehaviorPacksPage() {
                           </div>
                           <div className="flex items-center gap-1.5 bg-default-100/50 dark:bg-zinc-800/50 px-2 py-1 rounded-lg">
                             <FaClock className="text-default-400" />
-                            <span>{new Date(p.modTime).toLocaleString()}</span>
+                            <span>{new Date(p.modTime).toLocaleString(getIntlLocale())}</span>
                           </div>
                           {p.version && (
                             <div className="flex items-center gap-1.5 bg-default-100/50 dark:bg-zinc-800/50 px-2 py-1 rounded-lg">
@@ -953,7 +955,7 @@ export default function BehaviorPacksPage() {
                       <img
                         src={
                           item.icon ||
-                          "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                          DefaultPackageIcon
                         }
                         alt="icon"
                         className="w-full h-full object-cover"

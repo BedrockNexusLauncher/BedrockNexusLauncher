@@ -11,7 +11,6 @@ import {
   CardBody,
   CardHeader,
   Chip,
-  Spinner,
   Select,
   SelectItem,
   useDisclosure,
@@ -77,11 +76,18 @@ export default function InstallPage() {
   const returnTo: string = String(location?.state?.returnTo || ROUTES.download);
   const isLeviLaminaSupported = Boolean(location?.state?.isLeviLaminaSupported);
 
-  const [installName, setInstallName] = useState<string>(mirrorVersion || "");
+  const [installName, setInstallName] = useState<string>(
+    mirrorVersion
+      ? (t("downloadpage.install_folder.default_name", {
+          version: mirrorVersion,
+        }) as unknown as string)
+      : "",
+  );
   const [installIsolation, setInstallIsolation] = useState<boolean>(() =>
     readInstallIsolationPreference(),
   );
-  const [installLeviLamina, setInstallLeviLamina] = useState<boolean>(false);
+  const [llSwitchOn, setInstallLeviLamina] = useState<boolean>(true);
+  const installLeviLamina = isLeviLaminaSupported && llSwitchOn;
   const [inheritSource, setInheritSource] = useState<string>("");
   const [inheritMetas, setInheritMetas] = useState<any[]>([]);
   const [inheritCandidates, setInheritCandidates] = useState<string[]>([]);
@@ -726,26 +732,6 @@ export default function InstallPage() {
               <Card className={LAYOUT.GLASS_CARD.BASE}>
                 <CardBody className="py-12">
                   <div className="flex flex-col items-center justify-center h-full gap-4">
-                    <div className="relative flex items-center justify-center">
-                      <div className="absolute inset-0 bg-primary-500/20 blur-xl rounded-full animate-pulse" />
-                      <div className="w-16 h-16 rounded-full bg-default-50 dark:bg-zinc-800 border-4 border-default-100 dark:border-zinc-700 flex items-center justify-center relative z-10">
-                        <Spinner
-                          size="md"
-                          color="primary"
-                          classNames={{ wrapper: "w-8 h-8" }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-center gap-1 text-center max-w-sm">
-                      <h2 className="text-xl font-bold text-default-900 dark:text-white">
-                        {t("downloadmodal.installing.title")}
-                      </h2>
-                      <p className="text-small text-default-500 dark:text-zinc-400">
-                        {t("downloadpage.install.hint")}
-                      </p>
-                    </div>
-
                     <div className="w-full max-w-lg flex flex-col gap-2">
                       {installingVersion && (
                         <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-default-100/50 dark:bg-zinc-800/50">
@@ -789,7 +775,15 @@ export default function InstallPage() {
                               transition={{ duration: 0.3, ease: "easeOut" }}
                             />
                           ) : (
-                            <></>
+                            <motion.div
+                              className="h-full w-1/3 bg-gradient-to-r from-primary-500 to-primary-400 rounded-full"
+                              animate={{ x: ["-100%", "300%"] }}
+                              transition={{
+                                duration: 1.2,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                              }}
+                            />
                           )}
                         </div>
 

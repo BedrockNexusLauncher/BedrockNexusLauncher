@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { addToast, useDisclosure } from "@heroui/react";
+import { explainErrorDetail, splitErrorResult } from "@/utils/errorDetail";
 import { useNavigate, useBlocker } from "react-router-dom";
 import { Call, Events } from "@wailsio/runtime";
 import {
@@ -954,10 +955,11 @@ export const useModsPage = (
       return;
     }
 
+    const causeKey = explainErrorDetail(splitErrorResult(err).detail)[0];
     addToast({
       color: "danger",
       title: t("common.error"),
-      description: `${actionLabel}: ${resolveErrorText(t, err)}`,
+      description: `${actionLabel}: ${resolveErrorText(t, err)}${causeKey ? ` — ${t(`errors.explain.${causeKey}`)}` : ""}`,
     });
   };
 

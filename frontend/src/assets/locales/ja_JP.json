@@ -242,7 +242,8 @@
       "inherit_label": "継承元",
       "inherit_hint": "一致するタイプの隔離済みバージョンからデータをコピーします",
       "inherit_none": "継承なし",
-      "inherit_gdk": "GDKディレクトリから継承"
+      "inherit_gdk": "GDKディレクトリから継承",
+      "default_name": "マイ{{version}}インスタンス"
     },
     "mirror": {
       "title": "ダウンロードミラーの選択",
@@ -429,7 +430,14 @@
         "latest_version": "最新バージョン：{{latestVersion}}"
       },
       "unknown_version": "不明",
-      "update_button": "更新"
+      "update_button": "更新",
+      "github_proxy": {
+        "title": "GitHub プロキシ",
+        "desc": "パッケージをダウンロードする際に使用する GitHub プロキシです。空欄にすると既定値に戻ります。",
+        "preset_custom": "カスタム",
+        "save_success": "GitHub プロキシを保存しました",
+        "save_failed": "GitHub プロキシの保存に失敗しました"
+      }
     },
     "resource_rules": {
       "title": "ランチャー実行データ",
@@ -590,6 +598,10 @@
     "search": {
       "placeholder": "設定を検索",
       "count": "一致するセクション {{count}} 件"
+    },
+    "mirror_source": {
+      "title": "ミラーソースを使用",
+      "desc": "ランチャーの更新、パッケージ、バージョン一覧で中国本土のミラーを優先します。中国本土のユーザーはデフォルトで有効です。"
     }
   },
   "downloadmodal": {
@@ -672,7 +684,8 @@
     "unknown": "不明",
     "offline": {
       "banner": "オフラインだ。保存済み内容を表示する。"
-    }
+    },
+    "open_folder_failed": "フォルダーを開けませんでした"
   },
   "useravatar": {
     "no_login_retry": "Xbox ログインが検出されませんでした（クリックして再試行）",
@@ -1196,7 +1209,8 @@
     "ERR_SKINPACK_CREATE": "スキンpackを作れなかった",
     "ERR_UPDATE_ASSET_MISSING": "更新ファイルがない",
     "ERR_UPDATE_GENERIC": "更新に失敗した",
-    "ERR_UPDATE_VERIFY_FAILED": "更新検証に失敗した"
+    "ERR_UPDATE_VERIFY_FAILED": "更新検証に失敗した",
+    "ERR_LIP_INVALID_GITHUB_PROXY": "有効な HTTP(S) URL を入力してください"
   },
   "filemanager": {
     "sort": {
@@ -1440,7 +1454,8 @@
       "downgrade_success": "ダウングレードが完了しました",
       "reinstall_success": "再インストールが完了しました",
       "current_installed_version_label": "現在インストール済みのバージョン",
-      "checking_current_installed_version": "現在インストール済みのバージョンを確認しています..."
+      "checking_current_installed_version": "現在インストール済みのバージョンを確認しています...",
+      "prerelease": "プレリリース"
     },
     "guide": {
       "open_button": "開発者ガイド",
@@ -1459,7 +1474,10 @@
     "sort_options": {
       "hotness": "人気度",
       "updated": "更新順",
-      "name": "名前"
+      "name": "名前",
+      "relevance": "関連度",
+      "stars": "スター",
+      "newest": "新着順"
     },
     "order_options": {
       "desc": "降順",
@@ -1493,7 +1511,47 @@
       "confirm_install_title": "インストールの確認",
       "confirm_install_body": "{{instance}} に {{package}} {{version}} を {{action}} しますか？"
     },
-    "bedrinth_fallback_hint": "Bedrinth フォールバック（実験的）の結果を表示中 — これらの項目にはバージョン互換性フィルターが利用できません。"
+    "bedrinth_fallback_hint": "Bedrinth フォールバック（実験的）の結果を表示中 — これらの項目にはバージョン互換性フィルターが利用できません。",
+    "filters": {
+      "title": "フィルター",
+      "clear": "すべてのフィルターをクリア",
+      "active": "適用中のフィルター",
+      "tags": "タグ",
+      "other_tags": "その他のタグ",
+      "license": "ライセンス",
+      "dependencies": "依存関係",
+      "exclude": "{{label}} を除外",
+      "not_label": "{{label}} 以外",
+      "remove": "フィルターを解除：{{label}}",
+      "show_more": "さらに {{count}} 件表示",
+      "show_fewer": "表示を減らす",
+      "search_tags": "タグを検索…",
+      "license_ids": "{{family}}のライセンス",
+      "depends_on": "{{name}} に依存",
+      "more_by_owner": "{{owner}} の他の Mod"
+    },
+    "tags": {
+      "library": "ライブラリ / API",
+      "utility": "ユーティリティ",
+      "management": "サーバー管理",
+      "game-mechanics": "ゲームメカニクス",
+      "adventure": "コンテンツと冒険",
+      "visual": "ビジュアルと HUD",
+      "economy": "経済",
+      "teleport": "テレポート",
+      "anticheat": "アンチチート",
+      "optimization": "最適化",
+      "bugfix": "バグ修正",
+      "technology": "技術とレッドストーン",
+      "protocol": "プロトコルとマルチバージョン"
+    },
+    "license": {
+      "permissive": "寛容型",
+      "weak-copyleft": "弱いコピーレフト",
+      "copyleft": "コピーレフト",
+      "other": "その他",
+      "none": "ライセンスなし"
+    }
   },
   "server": {
     "offline": "オフライン / 接続不可",

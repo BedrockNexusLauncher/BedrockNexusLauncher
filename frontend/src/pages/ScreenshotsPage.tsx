@@ -223,7 +223,7 @@ export default function ScreenshotsPage() {
 
   return (
     <PageContainer ref={scrollRef}>
-      <Card className={LAYOUT.GLASS_CARD.BASE}>
+      <Card className={cn(LAYOUT.GLASS_CARD.BASE, LAYOUT.LIST_PAGE.HEADER)}>
         <CardBody className="p-6 flex flex-col gap-6">
           <PageHeader
             title={t("contentpage.screenshots")}

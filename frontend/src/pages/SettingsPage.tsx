@@ -65,6 +65,7 @@ import { Browser, Dialogs } from "@wailsio/runtime";
 import * as minecraft from "bindings/github.com/BedrockNexusLauncher/BedrockNexusLauncher/minecraft";
 import { UnifiedModal } from "@/components/UnifiedModal";
 import { ReportProblemModal } from "@/components/ReportProblemModal";
+import { ErrorResultDetail } from "@/components/ErrorDetail";
 import { PageHeader } from "@/components/PageHeader";
 import { PageContainer } from "@/components/PageContainer";
 import { MaterialSettings } from "@/components/MaterialSettings";
@@ -73,6 +74,7 @@ import { THEMES, THEME_GROUPS } from "@/constants/themes";
 import { COMPONENT_STYLES } from "@/constants/componentStyles";
 import { CustomColorPicker } from "@/components/CustomColorPicker";
 import { useSettings, ThemeMode } from "@/hooks/useSettings";
+import { getIntlLocale } from "@/utils/intlLocale";
 
 const normalizeHexColor = (
   value: string | undefined,
@@ -91,6 +93,34 @@ const getColorLuminance = (hexColor: string) => {
   const g = parseInt(color.slice(3, 5), 16);
   const b = parseInt(color.slice(5, 7), 16);
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+// GitHub proxies offered in the picker; any other URL can still be typed in.
+// Proxies that take a whole GitHub URL end in "/https://github.com".
+const LIP_GITHUB_PROXY_PRESETS = [
+  "https://gh.bibk.top/https://github.com",
+  "https://gh-proxy.org/https://github.com",
+  "https://v4.gh-proxy.org/https://github.com",
+  "https://v6.gh-proxy.org/https://github.com",
+  "https://cdn.gh-proxy.org/https://github.com",
+  "https://axisnow.gh-proxy.org/https://github.com",
+  "https://ghproxy.vip/https://github.com",
+];
+
+const lipGithubProxyLabel = (url: string) =>
+  url.replace(/^https?:\/\//, "").replace(/\/https:\/\/github\.com$/, "");
+
+// Backend bindings for the proxy/mirror settings land with the backend port;
+// until they exist the UI keeps the choice locally so it still works.
+const settingsService = () =>
+  minecraft as unknown as Record<string, unknown>;
+const callSettings = async (
+  name: string,
+  ...args: unknown[]
+): Promise<unknown> => {
+  const fn = settingsService()[name];
+  if (typeof fn !== "function") return undefined;
+  return (fn as (...a: unknown[]) => Promise<unknown>)(...args);
 };
 
 export const SettingsPage: React.FC = () => {
@@ -241,6 +271,140 @@ export const SettingsPage: React.FC = () => {
     React.useState(false);
   const [runningPatch, setRunningPatch] = React.useState(false);
   const [reportOpen, setReportOpen] = React.useState(false);
+  const [lipCacheError, setLipCacheError] = React.useState("");
+  const [mirrorSourceEnabled, setMirrorSourceEnabled] =
+    React.useState<boolean>(() => {
+      try {
+        return localStorage.getItem("app.mirror_source") === "true";
+      } catch {
+        return false;
+      }
+    });
+  const [savingMirrorSource, setSavingMirrorSource] = React.useState(false);
+  const [lipGithubProxyDraft, setLipGithubProxyDraft] = React.useState<string>(
+    () => {
+      try {
+        return localStorage.getItem("app.github_proxy") || "";
+      } catch {
+        return "";
+      }
+    },
+  );
+  const [lipGithubProxyError, setLipGithubProxyError] = React.useState("");
+  const [savingLipGithubProxy, setSavingLipGithubProxy] = React.useState(false);
+  const [githubProxyPresets, setGithubProxyPresets] = React.useState<string[]>(
+    LIP_GITHUB_PROXY_PRESETS,
+  );
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const mirror = await callSettings("GetMirrorEnabled").catch(
+        () => undefined,
+      );
+      if (!cancelled && typeof mirror === "boolean") {
+        setMirrorSourceEnabled(mirror);
+      }
+      const proxy = await callSettings("GetLipGithubProxy").catch(
+        () => undefined,
+      );
+      if (!cancelled && typeof proxy === "string" && proxy) {
+        setLipGithubProxyDraft(proxy);
+      }
+      const presets = await callSettings("GetGithubProxyPresets").catch(
+        () => undefined,
+      );
+      if (
+        !cancelled &&
+        Array.isArray(presets) &&
+        presets.length > 0 &&
+        presets.every((item) => typeof item === "string")
+      ) {
+        setGithubProxyPresets(presets as string[]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const toggleMirrorSource = async (enabled: boolean) => {
+    const previous = mirrorSourceEnabled;
+    setMirrorSourceEnabled(enabled);
+    setSavingMirrorSource(true);
+    try {
+      localStorage.setItem("app.mirror_source", String(enabled));
+    } catch {}
+    try {
+      const error = await callSettings("SetMirrorEnabled", enabled);
+      if (typeof error === "string" && error) {
+        setMirrorSourceEnabled(previous);
+        addToast({
+          title: t("common.error"),
+          description: t(`errors.${error}`, { defaultValue: error }),
+          color: "danger",
+        });
+      }
+    } catch (error) {
+      setMirrorSourceEnabled(previous);
+      const message = error instanceof Error ? error.message : String(error);
+      addToast({
+        title: t("common.error"),
+        description: t(`errors.${message}`, { defaultValue: message }),
+        color: "danger",
+      });
+    } finally {
+      setSavingMirrorSource(false);
+    }
+  };
+
+  const saveLipGithubProxy = async (value?: string) => {
+    const proxy = String(value ?? lipGithubProxyDraft).trim();
+    if (proxy) {
+      let valid = false;
+      try {
+        const parsed = new URL(proxy);
+        valid = parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {}
+      if (!valid) {
+        setLipGithubProxyError(t("errors.ERR_LIP_INVALID_GITHUB_PROXY"));
+        return;
+      }
+    }
+    setSavingLipGithubProxy(true);
+    setLipGithubProxyError("");
+    try {
+      localStorage.setItem("app.github_proxy", proxy);
+    } catch {}
+    try {
+      const error = await callSettings("SetLipGithubProxy", proxy);
+      if (typeof error === "string" && error) {
+        setLipGithubProxyError(
+          t(`errors.${error}`, {
+            defaultValue: t("settings.lip.github_proxy.save_failed"),
+          }),
+        );
+        return;
+      }
+      const saved = await callSettings("GetLipGithubProxy").catch(
+        () => undefined,
+      );
+      if (typeof saved === "string") setLipGithubProxyDraft(saved);
+      addToast({
+        title: t("settings.lip.github_proxy.save_success"),
+        color: "success",
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setLipGithubProxyError(
+        t(`errors.${message}`, {
+          defaultValue: t("settings.lip.github_proxy.save_failed"),
+        }),
+      );
+    } finally {
+      setSavingLipGithubProxy(false);
+    }
+  };
   const [settingsQuery, setSettingsQuery] = React.useState("");
   const pageRef = React.useRef<HTMLDivElement>(null);
   const searchEntries: { tab: string; keys: string[] }[] = [
@@ -269,7 +433,12 @@ export const SettingsPage: React.FC = () => {
     },
     {
       tab: "components",
-      keys: ["settings.lip.title", "settings.resource_rules.title"],
+      keys: [
+        "settings.lip.title",
+        "settings.mirror_source.title",
+        "settings.lip.github_proxy.title",
+        "settings.resource_rules.title",
+      ],
     },
     {
       tab: "others",
@@ -297,8 +466,8 @@ export const SettingsPage: React.FC = () => {
   const searchResults = searchEntries.filter((entry) =>
     [t(`settings.tabs.${entry.tab}`), ...entry.keys.map((key) => t(key))]
       .join(" ")
-      .toLocaleLowerCase()
-      .includes(settingsQuery.trim().toLocaleLowerCase()),
+      .toLocaleLowerCase(getIntlLocale())
+      .includes(settingsQuery.trim().toLocaleLowerCase(getIntlLocale())),
   );
   const [instanceBackupWarningCountdown, setInstanceBackupWarningCountdown] =
     React.useState(0);
@@ -2086,13 +2255,7 @@ export const SettingsPage: React.FC = () => {
                           onPress={() => {
                             void cleanLipCache().then((err) => {
                               if (err) {
-                                addToast({
-                                  title: t("common.error"),
-                                  description: t(`errors.${err}`, {
-                                    defaultValue: err,
-                                  }),
-                                  color: "danger",
-                                });
+                                setLipCacheError(String(err));
                                 return;
                               }
 
@@ -2148,6 +2311,127 @@ export const SettingsPage: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+
+                  <Divider className="bg-default-200/50" />
+
+                  {/* Mirror source */}
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <p className="font-medium">
+                        {t("settings.mirror_source.title")}
+                      </p>
+                      <p className="text-tiny text-default-500 dark:text-zinc-400">
+                        {t("settings.mirror_source.desc")}
+                      </p>
+                    </div>
+                    <Switch
+                      size="sm"
+                      aria-label={t("settings.mirror_source.title")}
+                      isSelected={mirrorSourceEnabled}
+                      isDisabled={savingMirrorSource}
+                      onValueChange={(isSelected: boolean) => {
+                        void toggleMirrorSource(isSelected);
+                      }}
+                      classNames={{
+                        wrapper: "group-data-[selected=true]:bg-primary-500",
+                      }}
+                    />
+                  </div>
+
+                  {mirrorSourceEnabled && (
+                    <>
+                      <Divider className="bg-default-200/50" />
+
+                      {/* GitHub proxy */}
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <p className="font-medium">
+                            {t("settings.lip.github_proxy.title")}
+                          </p>
+                          <p className="text-tiny text-default-500 dark:text-zinc-400">
+                            {t("settings.lip.github_proxy.desc")}
+                          </p>
+                        </div>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <Select
+                            aria-label={t("settings.lip.github_proxy.title")}
+                            className="w-full sm:w-56 shrink-0"
+                            size="sm"
+                            isDisabled={savingLipGithubProxy}
+                            selectedKeys={[
+                              githubProxyPresets.includes(
+                                lipGithubProxyDraft.trim().replace(/\/+$/, ""),
+                              )
+                                ? lipGithubProxyDraft.trim().replace(/\/+$/, "")
+                                : "custom",
+                            ]}
+                            onChange={(e) => {
+                              const val = String(e.target.value || "");
+                              if (!val) return;
+                              if (val === "custom") {
+                                setLipGithubProxyDraft("");
+                                setLipGithubProxyError("");
+                                return;
+                              }
+                              setLipGithubProxyDraft(val);
+                              setLipGithubProxyError("");
+                              void saveLipGithubProxy(val);
+                            }}
+                            classNames={COMPONENT_STYLES.select}
+                            items={[
+                              ...githubProxyPresets.map((url) => ({
+                                key: url,
+                                label: lipGithubProxyLabel(url),
+                              })),
+                              {
+                                key: "custom",
+                                label: t(
+                                  "settings.lip.github_proxy.preset_custom",
+                                ),
+                              },
+                            ]}
+                          >
+                            {(item) => (
+                              <SelectItem key={item.key}>
+                                {item.label}
+                              </SelectItem>
+                            )}
+                          </Select>
+                          <Input
+                            aria-label={t("settings.lip.github_proxy.title")}
+                            className="flex-1 min-w-0"
+                            size="sm"
+                            value={lipGithubProxyDraft}
+                            isInvalid={Boolean(lipGithubProxyError)}
+                            isDisabled={savingLipGithubProxy}
+                            onValueChange={(value) => {
+                              setLipGithubProxyDraft(value);
+                              if (lipGithubProxyError)
+                                setLipGithubProxyError("");
+                            }}
+                            placeholder="https://gh-proxy.org/https://github.com"
+                            classNames={COMPONENT_STYLES.input}
+                          />
+                          <Button
+                            radius="full"
+                            size="sm"
+                            color="primary"
+                            className="shrink-0 bg-primary-500 hover:bg-primary-500 text-white font-bold shadow-lg shadow-primary-900/20"
+                            isLoading={savingLipGithubProxy}
+                            isDisabled={savingLipGithubProxy}
+                            onPress={() => void saveLipGithubProxy()}
+                          >
+                            {t("common.save")}
+                          </Button>
+                        </div>
+                        {lipGithubProxyError && (
+                          <p role="alert" className="text-sm text-danger-500 px-1">
+                            {lipGithubProxyError}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
 
                   <Divider className="bg-default-200/50" />
 
@@ -2834,21 +3118,33 @@ export const SettingsPage: React.FC = () => {
         }
       >
         {lipError ? (
-          <div className="text-danger">
-            {t(
-              `settings.lip.error.${lipError
-                .toLowerCase()
-                .replace(/^err_/, "")}`,
-            )}
+          <div className="flex flex-col gap-3">
+            <div className="text-danger">
+              {t(
+                `settings.lip.error.${lipError
+                  .split(":")[0]
+                  .trim()
+                  .toLowerCase()
+                  .replace(/^err_/, "")}`,
+                { defaultValue: lipError },
+              )}
+            </div>
+            <ErrorResultDetail result={lipError} alwaysShowLogs />
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="h-2 w-full rounded bg-default-200 overflow-hidden">
-              <div
-                className="h-full bg-primary"
-                style={{ width: `${lipProgress.percentage}%` }}
-              />
-            </div>
+            <Progress
+              aria-label={t("settings.lip.installing")}
+              value={
+                lipProgress.total > 0 ? lipProgress.percentage : undefined
+              }
+              isIndeterminate={lipProgress.total <= 0}
+              color="primary"
+              size="md"
+              classNames={{
+                indicator: "bg-primary-500 hover:bg-primary-500",
+              }}
+            />
             <div className="text-small text-default-500 dark:text-zinc-400">
               {t(`settings.lip.status.${lipStatus}`)}
               {lipProgress.total > 0 ? (
@@ -2942,6 +3238,26 @@ export const SettingsPage: React.FC = () => {
       >
         <div className="text-default-700 dark:text-zinc-300 text-sm">
           {t("settings.reset.confirm.body")}
+        </div>
+      </UnifiedModal>
+
+      <UnifiedModal
+        isOpen={Boolean(lipCacheError)}
+        onOpenChange={(open) => {
+          if (!open) setLipCacheError("");
+        }}
+        type="error"
+        title={t("common.error")}
+        confirmText={t("common.close")}
+        onConfirm={() => setLipCacheError("")}
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-default-600 dark:text-zinc-300">
+            {t(`errors.${lipCacheError.split(":")[0].trim()}`, {
+              defaultValue: t("settings.lip.cache_clean_button"),
+            })}
+          </p>
+          <ErrorResultDetail result={lipCacheError} alwaysShowLogs />
         </div>
       </UnifiedModal>
 

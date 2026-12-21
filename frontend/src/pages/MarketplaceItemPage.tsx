@@ -1,3 +1,4 @@
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -560,7 +561,7 @@ const MarketplaceItemPage: React.FC = () => {
                       <img
                         src={
                           installer.versionLogos[ver.name] ||
-                          "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                          DefaultPackageIcon
                         }
                         alt="icon"
                         className="w-full h-full object-cover"

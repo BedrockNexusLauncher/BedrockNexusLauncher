@@ -1,3 +1,4 @@
+import { getIntlLocale } from "@/utils/intlLocale";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
@@ -214,7 +215,7 @@ const ServerRow = React.memo(
             title={t("common.date")}
           >
             <FaClock className="text-default-400" />
-            <span>{new Date(server.timestamp * 1000).toLocaleString()}</span>
+            <span>{new Date(server.timestamp * 1000).toLocaleString(getIntlLocale())}</span>
           </div>
         </div>
       </div>
@@ -533,7 +534,7 @@ export default function ServersPage() {
 
   return (
     <PageContainer>
-      <Card className={LAYOUT.GLASS_CARD.BASE}>
+      <Card className={cn(LAYOUT.GLASS_CARD.BASE, LAYOUT.LIST_PAGE.HEADER)}>
         <CardBody className="p-6 flex flex-col gap-6">
           <PageHeader
             title={t("contentpage.servers")}

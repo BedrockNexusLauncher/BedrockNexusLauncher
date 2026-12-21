@@ -1,3 +1,4 @@
+import { getIntlLocale } from "@/utils/intlLocale";
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useDisclosure, addToast } from "@heroui/react";
@@ -1282,7 +1283,7 @@ export const useInstanceSettings = () => {
     if (!raw) return "";
     const parsed = new Date(raw);
     if (Number.isNaN(parsed.getTime())) return raw;
-    return parsed.toLocaleString();
+    return parsed.toLocaleString(getIntlLocale());
   }, [restoreArchiveInfo]);
 
   const restoreProgressPercent = React.useMemo(() => {

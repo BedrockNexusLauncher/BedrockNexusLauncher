@@ -242,7 +242,8 @@
       "inherit_label": "상속 대상",
       "inherit_hint": "일치하는 유형의 격리된 버전에서 데이터 복사",
       "inherit_none": "상속 없음",
-      "inherit_gdk": "GDK 디렉토리에서 상속"
+      "inherit_gdk": "GDK 디렉토리에서 상속",
+      "default_name": "내 {{version}} 인스턴스"
     },
     "mirror": {
       "no_recommended": "추천 미러 없음",
@@ -441,7 +442,14 @@
         "latest_version": "최신 버전: {{latestVersion}}"
       },
       "unknown_version": "알 수 없음",
-      "update_button": "업데이트"
+      "update_button": "업데이트",
+      "github_proxy": {
+        "title": "GitHub 프록시",
+        "desc": "패키지를 다운로드할 때 사용하는 GitHub 프록시입니다. 비워 두면 기본값으로 복원됩니다.",
+        "preset_custom": "사용자 지정",
+        "save_success": "GitHub 프록시가 저장되었습니다",
+        "save_failed": "GitHub 프록시 저장에 실패했습니다"
+      }
     },
     "resource_rules": {
       "title": "런처 런타임 데이터",
@@ -602,6 +610,10 @@
     "search": {
       "placeholder": "설정 검색",
       "count": "일치하는 섹션 {{count}}개"
+    },
+    "mirror_source": {
+      "title": "미러 소스 사용",
+      "desc": "런처 업데이트, 패키지, 버전 목록에 중국 본토 미러를 우선 사용합니다. 중국 본토 사용자는 기본적으로 켜져 있습니다."
     }
   },
   "downloadmodal": {
@@ -684,7 +696,8 @@
     "unknown": "알 수 없음",
     "offline": {
       "banner": "오프라인이다. 저장 내용을 보여준다."
-    }
+    },
+    "open_folder_failed": "폴더를 열 수 없습니다"
   },
   "useravatar": {
     "no_login_retry": "Xbox 로그인이 감지되지 않음 (클릭하여 다시 시도)",
@@ -1208,7 +1221,8 @@
     "ERR_SKINPACK_CREATE": "스킨 팩을 만들지 못했다",
     "ERR_UPDATE_ASSET_MISSING": "업데이트 파일이 없다",
     "ERR_UPDATE_GENERIC": "업데이트에 실패했다",
-    "ERR_UPDATE_VERIFY_FAILED": "업데이트 확인에 실패했다"
+    "ERR_UPDATE_VERIFY_FAILED": "업데이트 확인에 실패했다",
+    "ERR_LIP_INVALID_GITHUB_PROXY": "유효한 HTTP(S) URL을 입력하세요"
   },
   "filemanager": {
     "sort": {
@@ -1440,7 +1454,8 @@
       "downgrade_success": "다운그레이드가 성공적으로 완료되었습니다",
       "reinstall_success": "재설치가 성공적으로 완료되었습니다",
       "current_installed_version_label": "현재 설치된 버전",
-      "checking_current_installed_version": "현재 설치된 버전 확인 중..."
+      "checking_current_installed_version": "현재 설치된 버전 확인 중...",
+      "prerelease": "사전 출시"
     },
     "guide": {
       "open_button": "개발자 가이드",
@@ -1459,7 +1474,10 @@
     "sort_options": {
       "hotness": "인기도",
       "updated": "업데이트됨",
-      "name": "이름"
+      "name": "이름",
+      "relevance": "관련도",
+      "stars": "스타",
+      "newest": "최신순"
     },
     "order_options": {
       "desc": "내림차순",
@@ -1493,7 +1511,47 @@
       "confirm_install_title": "설치 확인",
       "confirm_install_body": "정말로 {{instance}} 에 대해 {{package}} {{version}} 을 (를) {{action}} 하시겠습니까?"
     },
-    "bedrinth_fallback_hint": "Bedrinth 폴백(실험적) 결과 표시 중 — 이 항목에는 버전 호환성 필터를 사용할 수 없습니다."
+    "bedrinth_fallback_hint": "Bedrinth 폴백(실험적) 결과 표시 중 — 이 항목에는 버전 호환성 필터를 사용할 수 없습니다.",
+    "filters": {
+      "title": "필터",
+      "clear": "모든 필터 지우기",
+      "active": "적용된 필터",
+      "tags": "태그",
+      "other_tags": "기타 태그",
+      "license": "라이선스",
+      "dependencies": "의존성",
+      "exclude": "{{label}} 제외",
+      "not_label": "{{label}} 제외됨",
+      "remove": "필터 제거: {{label}}",
+      "show_more": "{{count}}개 더 보기",
+      "show_fewer": "간단히 보기",
+      "search_tags": "태그 검색…",
+      "license_ids": "{{family}} 라이선스",
+      "depends_on": "{{name}}에 의존",
+      "more_by_owner": "{{owner}}의 다른 모드"
+    },
+    "tags": {
+      "library": "라이브러리 / API",
+      "utility": "유틸리티",
+      "management": "서버 관리",
+      "game-mechanics": "게임 메커니즘",
+      "adventure": "콘텐츠 및 모험",
+      "visual": "시각 효과 및 HUD",
+      "economy": "경제",
+      "teleport": "텔레포트",
+      "anticheat": "안티 치트",
+      "optimization": "최적화",
+      "bugfix": "버그 수정",
+      "technology": "기술 및 레드스톤",
+      "protocol": "프로토콜 및 다중 버전"
+    },
+    "license": {
+      "permissive": "허용적",
+      "weak-copyleft": "약한 카피레프트",
+      "copyleft": "카피레프트",
+      "other": "기타",
+      "none": "라이선스 없음"
+    }
   },
   "server": {
     "offline": "오프라인 / 연결할 수 없음",

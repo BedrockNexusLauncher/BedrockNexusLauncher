@@ -242,7 +242,8 @@
       "inherit_label": "繼承來源",
       "inherit_hint": "從已隔離實例複製資料，類型需與目前一致",
       "inherit_none": "不繼承",
-      "inherit_gdk": "從 GDK 目錄繼承"
+      "inherit_gdk": "從 GDK 目錄繼承",
+      "default_name": "我的{{version}}實例"
     },
     "mirror": {
       "title": "選擇下載鏡像",
@@ -429,7 +430,14 @@
         "latest_version": "最新版本：{{latestVersion}}"
       },
       "unknown_version": "未知",
-      "update_button": "更新"
+      "update_button": "更新",
+      "github_proxy": {
+        "title": "GitHub 代理",
+        "desc": "下載套件時使用的 GitHub 代理，留空可恢復預設值。",
+        "preset_custom": "自訂",
+        "save_success": "GitHub 代理已儲存",
+        "save_failed": "儲存 GitHub 代理失敗"
+      }
     },
     "resource_rules": {
       "title": "啟動器執行資料",
@@ -590,6 +598,10 @@
     "search": {
       "placeholder": "搜尋設定",
       "count": "符合 {{count}} 個區段"
+    },
+    "mirror_source": {
+      "title": "使用鏡像來源",
+      "desc": "為啟動器更新、套件和版本清單優先使用中國大陸的鏡像來源。中國大陸使用者預設開啟。"
     }
   },
   "downloadmodal": {
@@ -672,7 +684,8 @@
     "unknown": "未知",
     "offline": {
       "banner": "你離線喇，顯示已存內容。"
-    }
+    },
+    "open_folder_failed": "無法開啟資料夾"
   },
   "useravatar": {
     "no_login_retry": "未偵測到 Xbox 登入（點擊以重試）",
@@ -1196,7 +1209,8 @@
     "ERR_SKINPACK_CREATE": "皮膚包創建失敗",
     "ERR_UPDATE_ASSET_MISSING": "更新文件唔見",
     "ERR_UPDATE_GENERIC": "更新失敗",
-    "ERR_UPDATE_VERIFY_FAILED": "更新校驗失敗"
+    "ERR_UPDATE_VERIFY_FAILED": "更新校驗失敗",
+    "ERR_LIP_INVALID_GITHUB_PROXY": "請輸入有效的 HTTP(S) URL"
   },
   "filemanager": {
     "sort": {
@@ -1456,7 +1470,8 @@
       "reinstall_success": "重裝成功",
       "current_installed_version_label": "目前已安裝版本",
       "checking_current_installed_version": "正在檢查目前已安裝版本...",
-      "reinstall": "重裝"
+      "reinstall": "重裝",
+      "prerelease": "預發佈"
     },
     "guide": {
       "open_button": "開發者指南",
@@ -1486,14 +1501,57 @@
     "sort_options": {
       "hotness": "熱門",
       "name": "名稱",
-      "updated": "最近更新"
+      "updated": "最近更新",
+      "relevance": "相關性",
+      "stars": "星標",
+      "newest": "最新發佈"
     },
     "title": "lip 內容",
     "package": {
       "confirm_install_title": "確認安裝",
       "confirm_install_body": "確定要為實例 {{instance}} {{action}} {{package}} {{version}} 嗎？"
     },
-    "bedrinth_fallback_hint": "正在顯示 Bedrinth 後備（實驗性）的結果 — 這些項目無法使用版本相容性篩選。"
+    "bedrinth_fallback_hint": "正在顯示 Bedrinth 後備（實驗性）的結果 — 這些項目無法使用版本相容性篩選。",
+    "filters": {
+      "title": "篩選",
+      "clear": "清除所有篩選",
+      "active": "已選篩選條件",
+      "tags": "標籤",
+      "other_tags": "其他標籤",
+      "license": "授權條款",
+      "dependencies": "依賴",
+      "exclude": "排除 {{label}}",
+      "not_label": "排除 {{label}}",
+      "remove": "移除篩選：{{label}}",
+      "show_more": "再顯示 {{count}} 項",
+      "show_fewer": "收起",
+      "search_tags": "搜尋標籤…",
+      "license_ids": "{{family}}授權條款",
+      "depends_on": "依賴 {{name}}",
+      "more_by_owner": "{{owner}} 的更多專案"
+    },
+    "tags": {
+      "library": "前置庫 / API",
+      "utility": "實用工具",
+      "management": "伺服器管理",
+      "game-mechanics": "遊戲機制",
+      "adventure": "內容與冒險",
+      "visual": "視覺與介面",
+      "economy": "經濟",
+      "teleport": "傳送",
+      "anticheat": "反作弊",
+      "optimization": "效能優化",
+      "bugfix": "錯誤修復",
+      "technology": "技術與紅石",
+      "protocol": "協議與多版本"
+    },
+    "license": {
+      "permissive": "寬鬆",
+      "weak-copyleft": "弱著佐權",
+      "copyleft": "著佐權",
+      "other": "其他",
+      "none": "無授權條款"
+    }
   },
   "server": {
     "offline": "離線 / 無法連接",

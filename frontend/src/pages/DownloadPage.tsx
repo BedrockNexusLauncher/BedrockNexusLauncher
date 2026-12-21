@@ -234,7 +234,7 @@ export const DownloadPage: React.FC = () => {
       );
       const isTzCN = tz === "Asia/Shanghai" || tz === "Asia/Urumqi";
       const isLangCN =
-        lang.startsWith("zh-cn") || langs.includes("zh-cn") || lang === "zh";
+        lang.startsWith("zh-cn") || lang.startsWith("zh_cn") || langs.includes("zh-cn") || langs.includes("zh_cn") || lang === "zh";
       return isTzCN || isLangCN;
     } catch {
       return false;

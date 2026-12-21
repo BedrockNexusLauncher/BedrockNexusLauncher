@@ -1,3 +1,4 @@
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -126,6 +127,7 @@ const CurseForgeModPage: React.FC = () => {
   const dupResolveRef = useRef<((overwrite: boolean) => void) | null>(null);
   const isCancelling = useRef(false);
   const cleanupRef = useRef<() => void>(() => {});
+  const downloadAttemptRef = useRef(0);
 
   React.useLayoutEffect(() => {
     setIsEntering(true);
@@ -185,7 +187,36 @@ const CurseForgeModPage: React.FC = () => {
     setDownloadProgress(null);
     isCancelling.current = false;
 
+    cleanupRef.current();
+    const attempt = ++downloadAttemptRef.current;
+    const isCurrentAttempt = () => downloadAttemptRef.current === attempt;
+    const subscriptions: (() => void)[] = [];
+    const cleanup = () => {
+      subscriptions.splice(0).forEach((off) => off());
+    };
+    cleanupRef.current = cleanup;
+
+    // The file downloader is shared, so only follow events for this file's
+    // destination (DownloadsDir/<base name>, see StartFileDownload).
+    const baseName = (path: string) =>
+      String(path || "").trim().split(/[\\/]/).pop()?.toLowerCase() || "";
+    const expectedName = baseName(file.fileName);
+    const isOwnDest = (dest: unknown) =>
+      typeof dest === "string" && baseName(dest) === expectedName;
+
     try {
+      subscriptions.push(
+        Events.On("file.download.progress", (event: any) => {
+          if (!isCurrentAttempt()) return;
+          const data = event.data || {};
+          if (!isOwnDest(data.Dest)) return;
+          setDownloadProgress({
+            downloaded: Number(data.Downloaded || 0),
+            total: Number(data.Total || 0),
+          });
+        }),
+      );
+
       const md5 =
         file.hashes?.find((h) => h.algo === 2)?.value ?? "";
       const dest = await StartFileDownload(
@@ -194,27 +225,16 @@ const CurseForgeModPage: React.FC = () => {
         md5,
       );
       if (!dest) {
+        cleanup();
         setInstallError("ERR_INVALID_DOWNLOAD");
         setInstallStep("error");
         return;
       }
 
-      const cleanup = () => {
-        Events.Off("file.download.progress");
-        Events.Off("file.download.done");
-        Events.Off("file.download.error");
-      };
-      cleanupRef.current = cleanup;
-
-      Events.On("file.download.progress", (event: any) => {
-        const data = event.data || {};
-        setDownloadProgress({
-          downloaded: Number(data.Downloaded || 0),
-          total: Number(data.Total || 0),
-        });
-      });
-
-      Events.On("file.download.done", async () => {
+      subscriptions.push(
+        Events.On("file.download.done", async (event: any) => {
+        if (!isCurrentAttempt()) return;
+        if (!isOwnDest(event.data)) return;
         cleanup();
         try {
           let type = "unknown";
@@ -266,15 +286,26 @@ const CurseForgeModPage: React.FC = () => {
           setInstallError(e.message || t("errors.detection_failed"));
           setInstallStep("error");
         }
-      });
+        }),
+      );
 
-      Events.On("file.download.error", (event: any) => {
-        cleanup();
-        if (isCancelling.current) return;
-        const err = event.data;
-        setInstallError(err || t("errors.download_failed"));
-        setInstallStep("error");
-      });
+      subscriptions.push(
+        Events.On("file.download.error", (event: any) => {
+          if (!isCurrentAttempt()) return;
+          const payload = event.data;
+          const errDest =
+            payload && typeof payload === "object" ? payload.Dest : undefined;
+          if (errDest !== undefined && !isOwnDest(errDest)) return;
+          cleanup();
+          if (isCancelling.current) return;
+          const err =
+            payload && typeof payload === "object"
+              ? payload.Error || payload.error
+              : payload;
+          setInstallError(err || t("errors.download_failed"));
+          setInstallStep("error");
+        }),
+      );
     } catch (e: any) {
       if (isCancelling.current) return;
       setInstallError(e.message || t("errors.download_start_failed"));
@@ -766,7 +797,7 @@ const CurseForgeModPage: React.FC = () => {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.4, delay: 0.1 }}
       >
-        <Card className={`${LAYOUT.GLASS_CARD.BASE} min-h-[500px]`}>
+        <Card className={LAYOUT.GLASS_CARD.BASE}>
           <CardBody className="p-6">
             <div ref={tabsRef} className="flex w-full flex-col scroll-mt-24">
               <Tabs
@@ -1112,23 +1143,30 @@ const CurseForgeModPage: React.FC = () => {
             <p className="text-default-500 dark:text-zinc-400">
               {t("curseforge.install.downloading_body")}
             </p>
-            {downloadProgress ? (
-              <Progress
-                aria-label="Downloading..."
-                value={
-                  (downloadProgress.downloaded / downloadProgress.total) * 100
-                }
-                className="max-w-md w-full"
-                color="primary"
-                classNames={{
-                  indicator: "bg-primary-500 dark:bg-primary-500",
-                }}
-                showValueLabel={true}
-              />
-            ) : (
-              <Spinner size="lg" color="primary" />
-            )}
-            {downloadProgress && (
+            <Progress
+              aria-label="Downloading..."
+              value={
+                downloadProgress && downloadProgress.total > 0
+                  ? Math.min(
+                      100,
+                      (downloadProgress.downloaded / downloadProgress.total) *
+                        100,
+                    )
+                  : undefined
+              }
+              isIndeterminate={
+                !downloadProgress || downloadProgress.total <= 0
+              }
+              className="max-w-md w-full"
+              color="primary"
+              classNames={{
+                indicator: "bg-primary-500 dark:bg-primary-500",
+              }}
+              showValueLabel={Boolean(
+                downloadProgress && downloadProgress.total > 0,
+              )}
+            />
+            {downloadProgress && downloadProgress.total > 0 && (
               <p className="text-tiny text-default-400">
                 {formatFileSize(downloadProgress.downloaded)} /{" "}
                 {formatFileSize(downloadProgress.total)}
@@ -1157,7 +1195,7 @@ const CurseForgeModPage: React.FC = () => {
                       <img
                         src={
                           versionLogos[ver.name] ||
-                          "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                          DefaultPackageIcon
                         }
                         alt="icon"
                         className="w-full h-full object-cover"

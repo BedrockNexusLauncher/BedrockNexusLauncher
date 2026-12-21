@@ -2,7 +2,7 @@ import i18n from "i18next";
 import type { BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import { normalizeLanguage } from "@/utils/i18nUtils";
+import { normalizeLanguage, toIntlLocale } from "@/utils/i18nUtils";
 
 const localeLoaders = {
   en_US: () => import("@/assets/locales/en_US.json"),
@@ -117,7 +117,7 @@ const applyDocumentTextDirection = (lng?: string) => {
   try {
     const locale = lng ? resolveLocale(lng) : "en_US";
     const root = document.documentElement;
-    root.lang = locale;
+    root.lang = toIntlLocale(locale);
     root.setAttribute("dir", "ltr");
     root.classList.toggle("rtl-locale", isRtlLocale(locale));
   } catch {}

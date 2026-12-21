@@ -1,3 +1,4 @@
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -596,7 +597,7 @@ export default function ContentPage() {
                       <img
                         src={
                           item.icon ||
-                          "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                          DefaultPackageIcon
                         }
                         alt="icon"
                         className="w-full h-full object-cover"

@@ -25,7 +25,7 @@ export const DownloadManagerPage: React.FC = () => {
 
   return (
     <PageContainer>
-      <Card className={cn("flex-none", LAYOUT.GLASS_CARD.BASE)}>
+      <Card className={cn("flex-none", LAYOUT.GLASS_CARD.BASE, LAYOUT.LIST_PAGE.HEADER)}>
         <CardBody className="p-6">
           <PageHeader
             title={t("download_manager.title")}

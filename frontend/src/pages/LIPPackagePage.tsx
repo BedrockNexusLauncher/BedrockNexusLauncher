@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -36,7 +37,9 @@ import {
   LuClock,
   LuDownload,
   LuFileDigit,
-  LuFlame,
+  LuGithub,
+  LuScale,
+  LuStar,
   LuGamepad2,
   LuGlobe,
   LuShare2,
@@ -65,6 +68,16 @@ import {
   type BedrinthFileState as FileGameVersionState,
 } from "@/components/BedrinthVersionList";
 import { ROUTES } from "@/constants/routes";
+import { LipFeaturedTagIcon } from "@/components/LIPCatalogFilters";
+import {
+  featuredTagsOf,
+  licenseFamily,
+  licenseOf,
+  ownerUrl,
+  plainTagsOf,
+} from "@/utils/lipCatalog";
+import { getIntlLocale } from "@/utils/intlLocale";
+import { explainErrorDetail, splitErrorResult } from "@/utils/errorDetail";
 import type { LIPPackageInstallState } from "@/utils/modIntelligenceResolver";
 import {
   fetchLIPPackageDetail,
@@ -1222,12 +1235,17 @@ const LIPPackagePage: React.FC = () => {
       setInstallDialogOpen(false);
       setInstallDialogTriggerVersion("");
     } catch (actionError) {
+      const causeKey = explainErrorDetail(
+        splitErrorResult(actionError).detail,
+      )[0];
       addToast({
         color: "danger",
         title: t("common.error"),
-        description: t("lip.files.action_failed", {
-          error: resolveErrorText(actionError),
-        }),
+        description:
+          t("lip.files.action_failed", {
+            error: resolveErrorText(actionError),
+          }) +
+          (causeKey ? ` — ${t(`errors.explain.${causeKey}`)}` : ""),
       });
     } finally {
       setActionRunning(false);
@@ -1378,9 +1396,23 @@ const LIPPackagePage: React.FC = () => {
                   <div className="flex items-center gap-3 text-default-500 dark:text-zinc-400 text-sm flex-wrap">
                     <div className="flex items-center gap-1">
                       <LuUser size={14} />
-                      <span className="font-medium text-default-700 dark:text-zinc-200">
-                        {pkg.author || t("common.unknown")}
-                      </span>
+                      {pkg.author ? (
+                        <button
+                          type="button"
+                          className="font-medium text-default-700 dark:text-zinc-200 hover:text-primary-500 hover:underline inline-flex items-center gap-1"
+                          title={t("lip.author_github")}
+                          onClick={() =>
+                            void Browser.OpenURL(ownerUrl(pkg.author))
+                          }
+                        >
+                          {pkg.author}
+                          <LuGithub size={13} />
+                        </button>
+                      ) : (
+                        <span className="font-medium text-default-700 dark:text-zinc-200">
+                          {t("common.unknown")}
+                        </span>
+                      )}
                     </div>
                     <span className="w-1 h-1 rounded-full bg-default-300"></span>
                     <div className="flex items-center gap-1">
@@ -1389,13 +1421,38 @@ const LIPPackagePage: React.FC = () => {
                     </div>
                     <span className="w-1 h-1 rounded-full bg-default-300"></span>
                     <div className="flex items-center gap-1">
-                      <LuFlame size={14} className="text-orange-500" />
-                      <span>{pkg.hotness}</span>
+                      <LuStar size={14} className="text-amber-500" />
+                      <span>{pkg.stars.toLocaleString(getIntlLocale())}</span>
                     </div>
                   </div>
 
+                  {licenseOf(pkg) ? (
+                    <div className="flex items-center gap-1 text-sm text-default-500 dark:text-zinc-400">
+                      <LuScale size={14} />
+                      <span>
+                        {licenseOf(pkg)}
+                        {" · "}
+                        {t(`lip.license.${licenseFamily(licenseOf(pkg))}`)}
+                      </span>
+                    </div>
+                  ) : null}
+
                   <div className="flex flex-wrap gap-2 mt-1">
-                    {pkg.tags.map((tag) => (
+                    {featuredTagsOf(pkg.tags).map(({ tag, raw }) => (
+                      <Chip
+                        key={tag.id}
+                        variant="flat"
+                        color="primary"
+                        size="sm"
+                        title={raw.join(", ")}
+                        startContent={
+                          <LipFeaturedTagIcon sprite={tag.icon} size={12} />
+                        }
+                      >
+                        {t(`lip.tags.${tag.id}`)}
+                      </Chip>
+                    ))}
+                    {plainTagsOf(pkg.tags).map((tag) => (
                       <Chip
                         key={tag}
                         variant="flat"
@@ -1450,6 +1507,18 @@ const LIPPackagePage: React.FC = () => {
                     <Button isIconOnly variant="flat" aria-label="Share">
                       <LuShare2 size={20} />
                     </Button>
+                    {pkg.author ? (
+                      <Button
+                        variant="flat"
+                        onPress={() =>
+                          navigate("/lip", {
+                            state: { author: pkg.author },
+                          })
+                        }
+                      >
+                        {t("lip.more_by_author", { author: pkg.author })}
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -1462,7 +1531,7 @@ const LIPPackagePage: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.1 }}
         >
-          <Card className={cn(LAYOUT.GLASS_CARD.BASE, "min-h-[500px]")}>
+          <Card className={LAYOUT.GLASS_CARD.BASE}>
             <CardBody className="p-6 overflow-hidden">
               <div ref={tabsRef} className="flex w-full flex-col scroll-mt-24">
                 <Tabs
@@ -1584,13 +1653,29 @@ const LIPPackagePage: React.FC = () => {
                               return (
                                 <TableRow key={file.version}>
                                   <TableCell>
-                                    <Chip
-                                      size="sm"
-                                      variant="flat"
-                                      className="font-mono"
-                                    >
-                                      {file.version}
-                                    </Chip>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                      <Chip
+                                        size="sm"
+                                        variant="flat"
+                                        className="font-mono"
+                                      >
+                                        {file.version}
+                                      </Chip>
+                                      {file.prerelease ? (
+                                        <Chip
+                                          size="sm"
+                                          variant="flat"
+                                          color="warning"
+                                        >
+                                          {t("lip.files.prerelease")}
+                                        </Chip>
+                                      ) : null}
+                                      {file.released ? (
+                                        <span className="text-tiny text-default-400">
+                                          {formatDateStr(file.released)}
+                                        </span>
+                                      ) : null}
+                                    </div>
                                   </TableCell>
                                   <TableCell>
                                     {file.llDependencyRanges.length > 0 ? (
@@ -1624,10 +1709,13 @@ const LIPPackagePage: React.FC = () => {
                                           </div>
                                         }
                                       >
-                                        <span className="cursor-help text-xs text-default-700 dark:text-zinc-300">
-                                          {t("lip.files.dependencies_count", {
-                                            count: dependencyEntries.length,
-                                          })}
+                                        <span className="cursor-help text-xs text-default-700 dark:text-zinc-300 break-all">
+                                          {dependencyEntries
+                                            .map(
+                                              ([key, value]) =>
+                                                `${key.split("/").pop()} ${value}`,
+                                            )
+                                            .join(", ")}
                                         </span>
                                       </Tooltip>
                                     ) : (
@@ -1796,7 +1884,7 @@ const LIPPackagePage: React.FC = () => {
                     <img
                       src={
                         instanceLogos[instanceName] ||
-                        "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                        DefaultPackageIcon
                       }
                       alt="icon"
                       className="w-full h-full object-cover"

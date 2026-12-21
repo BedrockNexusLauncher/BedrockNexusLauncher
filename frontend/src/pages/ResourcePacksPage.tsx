@@ -1,3 +1,4 @@
+import DefaultPackageIcon from "@/assets/images/ic_nexus_logo.png";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -603,7 +604,7 @@ export default function ResourcePacksPage() {
 
   return (
     <PageContainer ref={scrollRef}>
-      <Card className={LAYOUT.GLASS_CARD.BASE}>
+      <Card className={cn(LAYOUT.GLASS_CARD.BASE, LAYOUT.LIST_PAGE.HEADER)}>
         <CardBody className="p-6 flex flex-col gap-6">
           <PageHeader
             title={t("contentpage.resource_packs")}
@@ -1131,7 +1132,7 @@ export default function ResourcePacksPage() {
                       <img
                         src={
                           item.icon ||
-                          "https://raw.githubusercontent.com/BedrockNexusLauncher/BedrockNexusLauncher/main/build/appicon.png"
+                          DefaultPackageIcon
                         }
                         alt="icon"
                         className="w-full h-full object-cover"

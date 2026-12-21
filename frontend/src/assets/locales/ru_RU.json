@@ -242,7 +242,8 @@
       "inherit_label": "Наследовать от",
       "inherit_hint": "Скопировать данные из изолированной версии того же типа",
       "inherit_none": "Без наследования",
-      "inherit_gdk": "Наследовать из каталога GDK"
+      "inherit_gdk": "Наследовать из каталога GDK",
+      "default_name": "Мой инстанс {{version}}"
     },
     "mirror": {
       "no_recommended": "Нет рекомендуемого зеркала",
@@ -429,7 +430,14 @@
         "latest_version": "Последняя версия: {{latestVersion}}"
       },
       "unknown_version": "Неизвестно",
-      "update_button": "Обновить"
+      "update_button": "Обновить",
+      "github_proxy": {
+        "title": "Прокси GitHub",
+        "desc": "Прокси GitHub, используемый при загрузке пакетов. Оставьте пустым, чтобы восстановить значение по умолчанию.",
+        "preset_custom": "Свой",
+        "save_success": "Прокси GitHub сохранён",
+        "save_failed": "Не удалось сохранить прокси GitHub"
+      }
     },
     "resource_rules": {
       "title": "Данные работы лаунчера",
@@ -590,6 +598,10 @@
     "search": {
       "placeholder": "Поиск по настройкам",
       "count": "Совпадающих разделов: {{count}}"
+    },
+    "mirror_source": {
+      "title": "Использовать зеркала",
+      "desc": "Использовать зеркала, размещённые в материковом Китае, для обновлений лаунчера, пакетов и списков версий. По умолчанию включено для пользователей из материкового Китая."
     }
   },
   "downloadmodal": {
@@ -672,7 +684,8 @@
     "unknown": "Неизвестно",
     "offline": {
       "banner": "Ты офлайн — показан сохранённый контент."
-    }
+    },
+    "open_folder_failed": "Не удалось открыть папку"
   },
   "useravatar": {
     "no_login_retry": "Вход Xbox не обнаружен (нажмите, чтобы повторить)",
@@ -1196,7 +1209,8 @@
     "ERR_SKINPACK_CREATE": "Не удалось создать пак скинов",
     "ERR_UPDATE_ASSET_MISSING": "Нет файла обновления",
     "ERR_UPDATE_GENERIC": "Обновление не удалось",
-    "ERR_UPDATE_VERIFY_FAILED": "Проверка обновления не удалась"
+    "ERR_UPDATE_VERIFY_FAILED": "Проверка обновления не удалась",
+    "ERR_LIP_INVALID_GITHUB_PROXY": "Введите допустимый URL HTTP(S)"
   },
   "filemanager": {
     "sort": {
@@ -1440,7 +1454,8 @@
       "downgrade_success": "Понижение версии выполнено успешно",
       "reinstall_success": "Переустановка выполнена успешно",
       "current_installed_version_label": "Текущая установленная версия",
-      "checking_current_installed_version": "Проверка текущей установленной версии..."
+      "checking_current_installed_version": "Проверка текущей установленной версии...",
+      "prerelease": "Предварительная версия"
     },
     "guide": {
       "open_button": "Руководство для разработчиков",
@@ -1459,7 +1474,10 @@
     "sort_options": {
       "hotness": "Популярное",
       "updated": "Обновлённые",
-      "name": "Название"
+      "name": "Название",
+      "relevance": "Релевантность",
+      "stars": "Звёзды",
+      "newest": "Новые"
     },
     "order_options": {
       "desc": "По убыванию",
@@ -1493,7 +1511,47 @@
       "confirm_install_title": "Подтвердите установку",
       "confirm_install_body": "Вы уверены, что хотите {{action}} {{package}} {{version}} для {{instance}}?"
     },
-    "bedrinth_fallback_hint": "Показаны результаты из резерва Bedrinth (экспериментально) — фильтры совместимости версий для этих элементов недоступны."
+    "bedrinth_fallback_hint": "Показаны результаты из резерва Bedrinth (экспериментально) — фильтры совместимости версий для этих элементов недоступны.",
+    "filters": {
+      "title": "Фильтры",
+      "clear": "Сбросить все фильтры",
+      "active": "Активные фильтры",
+      "tags": "Теги",
+      "other_tags": "Другие теги",
+      "license": "Лицензия",
+      "dependencies": "Зависимости",
+      "exclude": "Исключить {{label}}",
+      "not_label": "не {{label}}",
+      "remove": "Убрать фильтр: {{label}}",
+      "show_more": "Показать ещё {{count}}",
+      "show_fewer": "Свернуть",
+      "search_tags": "Поиск тегов…",
+      "license_ids": "Лицензии: {{family}}",
+      "depends_on": "Зависит от {{name}}",
+      "more_by_owner": "Ещё от {{owner}}"
+    },
+    "tags": {
+      "library": "Библиотека / API",
+      "utility": "Утилиты",
+      "management": "Управление сервером",
+      "game-mechanics": "Игровая механика",
+      "adventure": "Контент и приключения",
+      "visual": "Визуал и HUD",
+      "economy": "Экономика",
+      "teleport": "Телепортация",
+      "anticheat": "Античит",
+      "optimization": "Оптимизация",
+      "bugfix": "Исправления ошибок",
+      "technology": "Техника и редстоун",
+      "protocol": "Протокол и мультиверсия"
+    },
+    "license": {
+      "permissive": "Разрешительная",
+      "weak-copyleft": "Слабый копилефт",
+      "copyleft": "Копилефт",
+      "other": "Другая",
+      "none": "Без лицензии"
+    }
   },
   "server": {
     "offline": "Офлайн / Нет соединения",

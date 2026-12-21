@@ -41,6 +41,8 @@ import {
   UnifiedModal,
   getUnifiedModalConfirmButtonProps,
 } from "@/components/UnifiedModal";
+import { ErrorResultDetail } from "@/components/ErrorDetail";
+import { splitErrorResult } from "@/utils/errorDetail";
 import { PageContainer } from "@/components/PageContainer";
 import { LAYOUT } from "@/constants/layout";
 import { cn } from "@/utils/cn";
@@ -198,16 +200,20 @@ export const LauncherPage = (args: any) => {
   const resourceLabel = t("content.count.resource_packs") as string;
   const behaviorLabel = t("content.count.behavior_packs") as string;
   const skinLabel = t("content.count.skin_packs") as string;
+  const launchError = useMemo(
+    () => splitErrorResult(launchErrorCode),
+    [launchErrorCode],
+  );
   const launchErrorMessage = useMemo(() => {
-    const key = `errors.${launchErrorCode}`;
+    const key = `errors.${launchError.code || launchErrorCode}`;
     const translated = t(key) as unknown as string;
-    if (launchErrorCode && translated && translated !== key) return translated;
+    if (launchError.code && translated && translated !== key) return translated;
 
     const fallback = t("errors.ERR_LAUNCH_GAME") as unknown as string;
     if (fallback && fallback !== "errors.ERR_LAUNCH_GAME") return fallback;
 
     return "Launch failed";
-  }, [launchErrorCode, t]);
+  }, [launchError, launchErrorCode, t]);
 
   const versionMenuItems = useMemo(
     () => buildVersionMenuItems(t("common.empty") as string),
@@ -757,7 +763,7 @@ export const LauncherPage = (args: any) => {
           title={t("launcherpage.launch.failed.title")}
           footer={
             <>
-              {launchErrorCode === "ERR_GAME_ALREADY_RUNNING" && (
+              {launchError.code === "ERR_GAME_ALREADY_RUNNING" && (
                 <Button
                   color="warning"
                   radius="full"
@@ -786,17 +792,18 @@ export const LauncherPage = (args: any) => {
             <p className="text-sm leading-6 text-default-500 dark:text-zinc-400 max-w-[520px]">
               {t("launcherpage.launch.failed.content") as unknown as string}
             </p>
-            {launchErrorCode && (
+            {launchError.code && (
               <Chip
                 size="sm"
                 variant="flat"
                 color="default"
                 className="font-mono tracking-wide"
               >
-                {launchErrorCode}
+                {launchError.code}
               </Chip>
             )}
           </div>
+          <ErrorResultDetail result={launchErrorCode} alwaysShowLogs />
         </UnifiedModal>
 
         {/* GameInput Installing */}
@@ -1071,7 +1078,6 @@ export const LauncherPage = (args: any) => {
         >
           <div className="flex flex-col gap-6">
             <div className="flex items-center gap-4">
-              <Spinner size="lg" color="primary" />
               <div className="flex flex-col gap-1">
                 <motion.p
                   className="text-default-600 dark:text-zinc-300 font-medium"
@@ -1203,9 +1209,9 @@ export const LauncherPage = (args: any) => {
           <div className="p-4 rounded-2xl bg-danger-50 dark:bg-danger-500/10 border border-danger-100 dark:border-danger-500/20 text-danger-600 dark:text-danger-400">
             <p className="font-medium text-center">
               {(() => {
-                const key = `errors.${launchErrorCode}`;
+                const key = `errors.${launchError.code}`;
                 const translated = t(key) as unknown as string;
-                if (launchErrorCode && translated && translated !== key)
+                if (launchError.code && translated && translated !== key)
                   return translated;
                 return t(
                   "launcherpage.register.failed.body",
@@ -1213,6 +1219,7 @@ export const LauncherPage = (args: any) => {
               })()}
             </p>
           </div>
+          <ErrorResultDetail result={launchErrorCode} alwaysShowLogs />
         </UnifiedModal>
 
       </PageContainer>
