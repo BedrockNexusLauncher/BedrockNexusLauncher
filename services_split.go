@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/clients"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/mcservice"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/mods"
 	"github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/packages"
@@ -280,4 +282,32 @@ func (s *ModsService) UpdateModManifest(name string, modFolder string, modName s
 
 func (s *ModsService) OpenModsExplorer(name string) {
 	mcservice.OpenModsExplorer(name)
+}
+
+// Latite client support: official LatiteClient/Latite DLL, downloaded at
+// runtime and verified by SHA-256; identity and credit stay Latite's.
+
+func latiteGameVersion(name string) string {
+	return mcservice.GetVersionMeta(name).GameVersion
+}
+
+func (s *ModsService) GetLatiteStatus(name string) clients.Status {
+	return clients.DefaultManager().Status(name, latiteGameVersion(name))
+}
+
+func (s *ModsService) CheckLatiteUpdate(name string) clients.Status {
+	st, _ := clients.DefaultManager().CheckUpdate(context.Background(), name, latiteGameVersion(name))
+	return st
+}
+
+func (s *ModsService) InstallLatite(name string) string {
+	return clients.DefaultManager().Install(context.Background(), name)
+}
+
+func (s *ModsService) SetLatiteEnabled(name string, enabled bool) string {
+	return clients.DefaultManager().SetEnabled(name, enabled)
+}
+
+func (s *ModsService) UninstallLatite(name string) string {
+	return clients.DefaultManager().Uninstall(name)
 }

@@ -9,6 +9,15 @@ Bedrock Nexus is a fork of LiteLDev/LeviLauncher
 GPL-3.0-only, and has been customized and rebranded.
 
 
+== Optional runtime downloads (not bundled) ==
+
+Latite Client (https://github.com/LatiteClient/Latite)
+  GNU GPL version 3. Not distributed with Bedrock Nexus: when the user
+  chooses to install it from the Mods page, the launcher downloads
+  Latite.dll from Latite's official GitHub release, verifies its SHA-256
+  digest, and installs it into the selected instance. Latite keeps its own
+  name, credit and update channel.
+
 == Copyleft components ==
 
 github.com/axrona/go-discordrpc v1.1.0-1

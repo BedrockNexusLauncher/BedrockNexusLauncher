@@ -49,6 +49,7 @@ import {
   type ModListItem,
 } from "@/hooks/useModsPage";
 import { PageHeader } from "@/components/PageHeader";
+import { LatiteClientCard } from "@/components/LatiteClientCard";
 import { PageContainer } from "@/components/PageContainer";
 import { LAYOUT } from "@/constants/layout";
 import { cn } from "@/utils/cn";
@@ -301,6 +302,8 @@ export const ModsPage: React.FC = () => {
           />
         </CardBody>
       </Card>
+
+      <LatiteClientCard instanceName={mp.currentVersionName || ""} />
 
       <div className="flex flex-col gap-3 px-2">
         <div className="flex flex-col sm:flex-row items-center gap-3">
