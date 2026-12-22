@@ -1,0 +1,159 @@
+name: release
+
+# Release build for Bedrock Nexus (Windows x64).
+#
+# CurseForge API key: injected at build time from the CURSEFORGE_API_KEY
+# Actions secret via -ldflags -X into main.curseForgeAPIKeyBuild and
+# internal/cli.CurseForgeAPIKeyBuild. The secret is only ever read from
+# the environment in the build step and is never echoed or committed.
+#
+# LIMITATION — private patch-host glue: the patch auto-run / elevation
+# consent symbols (procShellExecuteW, elevationConsentPending,
+# runEmbeddedPatchAsync, RunPatchScriptManual, SetPatchAutoRunDeclined)
+# live only on the maintainer's PC and are NOT in this repo, so the root
+# package cannot link in CI as-is. This workflow generates a clearly
+# marked stub inside the CI runner only (never committed): UAC elevation
+# via shell32 is real, auto-patch is a no-op, manual patch run reports
+# "patch host not included in this build". Artifacts/releases produced
+# here are therefore named *-patch-stub and are NOT a substitute for the
+# maintainer's full PC build until the glue is provided to CI securely.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install wails3 CLI
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.19
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install frontend dependencies
+        shell: bash
+        working-directory: frontend
+        run: npm ci
+
+      - name: Generate patch-host stub (CI only, not committed)
+        shell: bash
+        run: |
+          cat > patch_stub_windows.go <<'EOF'
+          package main
+
+          // GENERATED IN CI ONLY — DO NOT COMMIT.
+          // Private patch-host glue is not in this repo; see release.yml header.
+          // Auto-patch is a no-op, manual patch run reports failure,
+          // elevation consent state is in-memory. procShellExecuteW is the
+          // real shell32 call (standard library only).
+
+          import (
+          	"errors"
+          	"sync/atomic"
+          	"syscall"
+          )
+
+          var elevationConsentPending atomic.Bool
+
+          var procShellExecuteW = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
+
+          func runEmbeddedPatchAsync() {}
+
+          func RunPatchScriptManual() error {
+          	return errors.New("patch host not included in this build")
+          }
+
+          func SetPatchAutoRunDeclined() {}
+          EOF
+
+      - name: Generate Wails bindings
+        shell: bash
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: wails3 generate bindings -f '-tags production' -clean=true
+
+      - name: Build frontend
+        shell: bash
+        working-directory: frontend
+        run: |
+          npm run type-check
+          npm run build
+
+      - name: Generate Windows resources (syso)
+        shell: bash
+        working-directory: build
+        run: wails3 generate syso -arch amd64 -icon windows/icon.ico -manifest windows/wails.exe.manifest -info windows/info.json -out ../wails_windows_amd64.syso
+
+      - name: Build exe (CurseForge key from secret via ldflags)
+        shell: bash
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: |
+          if [ -z "$CURSEFORGE_API_KEY" ]; then
+            echo "::error::CURSEFORGE_API_KEY secret is empty or missing"
+            exit 1
+          fi
+          mkdir -p bin
+          go build -tags production -trimpath -buildvcs=false \
+            -ldflags="-s -w -H windowsgui -X main.curseForgeAPIKeyBuild=$CURSEFORGE_API_KEY -X github.com/BedrockNexusLauncher/BedrockNexusLauncher/internal/cli.CurseForgeAPIKeyBuild=$CURSEFORGE_API_KEY" \
+            -o bin/BedrockNexus.exe .
+
+      - name: Package artifact
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then VERSION="dev-${GITHUB_SHA::7}"; fi
+          cp bin/BedrockNexus.exe "BedrockNexus-${VERSION}-windows-amd64-patch-stub.exe"
+          sha256sum "BedrockNexus-${VERSION}-windows-amd64-patch-stub.exe" | tee "BedrockNexus-${VERSION}-windows-amd64-patch-stub.exe.sha256"
+          echo "ARTIFACT_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BedrockNexus-${{ env.ARTIFACT_VERSION }}-windows-amd64-patch-stub
+          path: |
+            BedrockNexus-*-windows-amd64-patch-stub.exe
+            BedrockNexus-*-windows-amd64-patch-stub.exe.sha256
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release (tags only)
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="CI release build (patch-stub): private patch-host glue is not in the repo, so auto-patch is a no-op and manual patch run is unavailable in this build. CurseForge key injected from Actions secret at build time."
+          gh release create "$GITHUB_REF_NAME" \
+            BedrockNexus-*-windows-amd64-patch-stub.exe \
+            BedrockNexus-*-windows-amd64-patch-stub.exe.sha256 \
+            --title "Bedrock Nexus $GITHUB_REF_NAME (patch-stub)" \
+            --notes "$NOTES" \
+          || gh release upload "$GITHUB_REF_NAME" \
+            BedrockNexus-*-windows-amd64-patch-stub.exe \
+            BedrockNexus-*-windows-amd64-patch-stub.exe.sha256 \
+            --clobber
