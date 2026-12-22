@@ -90,6 +90,9 @@ type Manager struct {
 	HTTP        *http.Client
 	APIURL      string
 	VersionsDir func() (string, error)
+	// CacheDir is the offline client-DLL cache root (see channel.go);
+	// nil means apppath.CacheDir()/clients.
+	CacheDir func() (string, error)
 	// ImportDLL installs verified bytes as a preload-native mod.
 	ImportDLL func(instance, fileName string, data []byte, name, typ, version string, overwrite bool) string
 }
